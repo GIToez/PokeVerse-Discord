@@ -10,6 +10,7 @@ Discord is down, gameplay is not affected.
 
 | Feature | Where |
 | --- | --- |
+| Patch notes after each deployment: staff review them in the private `#patch-notes-review` (the messages as players will see them, with **Post** and **Discard** for bot admins); Post publishes them in `#patch-notes` | `Admin Logs` / `#patch-notes-review`, `#patch-notes` |
 | Two-way chat between `#game-chat` and the in-game Game-Chat channel (`[Discord] Jim: hi` / `[Game] RedTrainer: hi`) | `#game-chat` |
 | Confirmed catch announcements, modes `all`, `rare_only`, `shiny_legendary_only`, `off` | `#pokemon-catches` |
 | Shiny and legendary spawn alerts (a shiny legendary is announced once) | `#shiny-spawns`, `#legendary-spawns` |

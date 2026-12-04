@@ -79,6 +79,8 @@ export interface SetupOptions {
   calendar?: boolean;
   /** #tutor-room and #gm-room, opened by the `staff:<group>` linking roles. */
   staffRooms?: boolean;
+  /** #patch-notes and the private #patch-notes-review. */
+  patchNotes?: boolean;
   /** Opt-in ping roles members pick for themselves (created without linking too). */
   pingRoles?: Array<{ key: `ping:${PingKind}`; name: string }>;
 }
@@ -147,7 +149,7 @@ export class ChannelSetup {
     const { activity, reports } = this.options;
     const staffRooms = (this.options.staffRooms ?? false) && this.options.linking.enabled &&
       this.options.linking.roles.some((role) => role.key.startsWith("staff:"));
-    const enabled = { activity: activity.enabled, bugReports: reports.bugs, playerReports: reports.players, boosterRewards: this.options.boosters ?? false, staffRooms };
+    const enabled = { activity: activity.enabled, bugReports: reports.bugs, playerReports: reports.players, boosterRewards: this.options.boosters ?? false, staffRooms, patchNotes: this.options.patchNotes ?? false };
     return CHANNEL_DEFINITIONS.filter((definition) => !definition.feature || enabled[definition.feature]);
   }
 

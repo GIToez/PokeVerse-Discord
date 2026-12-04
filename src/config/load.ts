@@ -79,6 +79,11 @@ export interface BotConfig {
     /** A status tag picked on Discord changes the report in the game. */
     tagSync: boolean;
   };
+  patchNotes: {
+    enabled: boolean;
+    /** Drafts arrive in `<dir>/inbox` (written by the game's deployment); handled ones move to `<dir>/done`. */
+    dir: string;
+  };
   boosters: {
     /** Soul Coins for server boosters (needs account linking and the game's boosterRewards feature). */
     enabled: boolean;
@@ -298,6 +303,10 @@ export function loadConfig(options: LoadOptions): BotConfig {
       mentionReporter: raw.REPORT_MENTION_REPORTER,
       tagSync: raw.REPORT_TAG_SYNC,
     },
+    patchNotes: {
+      enabled: raw.PATCH_NOTES_ENABLED,
+      dir: fromConfigDir(raw.PATCH_NOTES_DIR ?? "data/patch-notes"),
+    },
     boosters: {
       enabled: raw.BOOSTER_REWARDS_ENABLED && raw.LINKING_ENABLED,
       reminders: raw.BOOSTER_REMINDERS,
@@ -346,6 +355,7 @@ export function describeConfig(config: BotConfig): Record<string, unknown> {
       ? { ip: config.activity.ipMode, retentionDays: config.activity.retentionDays, geoip: config.activity.geoipDatabase !== undefined }
       : false,
     reports: { bugs: config.reports.bugs, players: config.reports.players, tagSync: config.reports.tagSync },
+    patchNotes: config.patchNotes.enabled ? config.patchNotes.dir : false,
     boosterRewards: config.boosters.enabled ? { reminders: config.boosters.reminders, mention: config.boosters.mention } : false,
     linking: config.linking.enabled
       ? {

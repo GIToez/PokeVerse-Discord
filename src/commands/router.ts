@@ -19,6 +19,7 @@ import type { BoosterRewards } from "../services/boosters/boosterRewards.js";
 import type { LinkService } from "../services/linking/linkService.js";
 import { LINK_COMMANDS, type LinkCommands } from "./linkCommands.js";
 import { PING_COMMAND, type PingCommands } from "./pingCommands.js";
+import { PATCH_NOTES_BUTTON, type PatchNotes } from "../services/patchNotes/patchNotes.js";
 
 export interface CommandUser {
   id: string;
@@ -39,6 +40,12 @@ export interface CommandInput {
 export interface CommandResponse {
   ephemeral: boolean;
   message: OutgoingMessage;
+  /**
+   * Buttons on channel posts (patch notes review): `message` replaces the post only when
+   * `keepMessage` is not set, and `notice` goes privately to whoever clicked.
+   */
+  keepMessage?: boolean;
+  notice?: string;
 }
 
 export interface ComponentInput {
@@ -69,6 +76,8 @@ export interface CommandRouterOptions {
   boosters?: BoosterRewards | undefined;
   /** /pings (absent when ping roles are off). */
   pings?: PingCommands | undefined;
+  /** Post and Discard on patch notes in #patch-notes-review. */
+  patchNotes?: PatchNotes | undefined;
 }
 
 /** Commands whose replies are always private. */
@@ -163,6 +172,18 @@ export class CommandRouter {
       }
       if (input.customId.startsWith("pings:") && this.options.pings) {
         return await this.options.pings.handleComponent(input);
+      }
+      if (input.customId.startsWith(`${PATCH_NOTES_BUTTON}:`) && this.options.patchNotes) {
+        const answer = await this.options.patchNotes.handleClick({
+          customId: input.customId,
+          userName: input.user.displayName,
+          isAdmin: this.isAdmin(input.user),
+        }).catch((error: unknown) => {
+          // The review post stays as it is, buttons included, so it can be tried again.
+          this.options.logger.error("Patch notes button failed", { error });
+          return { update: undefined, notice: "Something went wrong; nothing was changed on this post. The error was logged." };
+        });
+        return { ephemeral: false, message: answer.update ?? {}, keepMessage: answer.update === undefined, notice: answer.notice };
       }
       return reply("This button is no longer active.");
     } catch (error) {
