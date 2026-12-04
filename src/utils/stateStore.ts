@@ -16,6 +16,8 @@ export const CHANNEL_PURPOSES = [
   "boosterRewards",
   "staffTutors",
   "staffGamemasters",
+  "patchNotes",
+  "patchNotesReview",
 ] as const;
 
 export type ChannelPurpose = (typeof CHANNEL_PURPOSES)[number];
@@ -110,6 +112,23 @@ const boosterSchema = z.object({
 
 export type BoosterRecord = z.infer<typeof boosterSchema>;
 
+/** A patch notes draft from a deployment, waiting for staff or already decided. */
+const patchNotesSchema = z.object({
+  title: z.string(),
+  posts: z.array(z.string()),
+  status: z.enum(["review", "posted", "discarded"]),
+  channelId: z.string(),
+  controlMessageId: z.string(),
+  reviewMessageIds: z.array(z.string()).default([]),
+  createdAt: z.number(),
+  decidedBy: z.string().optional(),
+  decidedAt: z.number().optional(),
+  postedChannelId: z.string().optional(),
+  postedMessageIds: z.array(z.string()).optional(),
+});
+
+export type PatchNotesRecord = z.infer<typeof patchNotesSchema>;
+
 const stateSchema = z.object({
   version: z.literal(1),
   profile: z.string(),
@@ -147,6 +166,8 @@ const stateSchema = z.object({
   /** The server boost level and count last seen, to announce level changes. */
   boostLevel: z.object({ level: z.number().int(), boosts: z.number().int() }).optional(),
   boosterInfo: z.object({ channelId: z.string(), messageId: z.string(), text: z.string() }).optional(),
+  /** Patch notes drafts from deployments, by release id. */
+  patchNotes: z.record(patchNotesSchema).default({}),
 });
 
 export type BotState = z.infer<typeof stateSchema>;
@@ -167,7 +188,7 @@ export class StateStore {
 
   private load(): BotState {
     if (!existsSync(this.file)) {
-      return { version: 1, profile: this.profile, channels: {}, roles: {}, linkedMembers: {}, legendaryEncounters: {}, legendarySets: {}, calendarEvents: {}, reportPosts: {}, boosters: {} };
+      return { version: 1, profile: this.profile, channels: {}, roles: {}, linkedMembers: {}, legendaryEncounters: {}, legendarySets: {}, calendarEvents: {}, reportPosts: {}, boosters: {}, patchNotes: {} };
     }
     const parsed = stateSchema.parse(JSON.parse(readFileSync(this.file, "utf8")));
     if (parsed.profile !== this.profile) {

@@ -89,8 +89,14 @@ async function handleButton(interaction: ButtonInteraction, router: CommandRoute
     user: toCommandUser(interaction),
     guildId: interaction.guildId,
   });
-  // Buttons only appear on private replies, so the clicking user owns the message.
-  await interaction.editReply(toReply(response.message));
+  // Buttons on private replies: the clicking user owns the message. Buttons on channel posts
+  // (patch notes review) change the post only when asked to and answer the clicker privately.
+  if (!response.keepMessage) {
+    await interaction.editReply(toReply(response.message));
+  }
+  if (response.notice) {
+    await interaction.followUp({ content: response.notice, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
+  }
 }
 
 async function handleAutocomplete(interaction: AutocompleteInteraction, router: CommandRouter): Promise<void> {

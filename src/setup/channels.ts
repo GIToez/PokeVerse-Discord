@@ -31,7 +31,7 @@ export interface ChannelDefinition {
   type?: "text" | "forum";
   tags?: ForumTagSpec[];
   /** The config switch the channel belongs to; without one it is always set up. */
-  feature?: "activity" | "bugReports" | "playerReports" | "boosterRewards" | "staffRooms";
+  feature?: "activity" | "bugReports" | "playerReports" | "boosterRewards" | "staffRooms" | "patchNotes";
 }
 
 const POST: PermissionName[] = ["ViewChannel", "SendMessages", "EmbedLinks", "ReadMessageHistory"];
@@ -94,6 +94,25 @@ export const CHANNEL_DEFINITIONS: readonly ChannelDefinition[] = [
     readOnly: false,
     required: ["ViewChannel", "SendMessages", "EmbedLinks"],
     group: "main",
+  },
+  {
+    purpose: "patchNotes",
+    name: "patch-notes",
+    topic: "What's new in PokeVerse after each update.",
+    readOnly: true,
+    everyoneAllow: ["AddReactions", "ReadMessageHistory"],
+    required: POST,
+    group: "main",
+    feature: "patchNotes",
+  },
+  {
+    purpose: "patchNotesReview",
+    name: "patch-notes-review",
+    topic: "PRIVATE: patch notes from each deployment wait here. Post publishes them in #patch-notes; Discard drops them.",
+    readOnly: true,
+    required: POST,
+    group: "admin",
+    feature: "patchNotes",
   },
   {
     purpose: "playerActivity",

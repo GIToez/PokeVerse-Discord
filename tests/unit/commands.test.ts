@@ -18,6 +18,7 @@ import { Metrics } from "../../src/utils/metrics.js";
 import { LinkCommands } from "../../src/commands/linkCommands.js";
 import { isPrivateCommand } from "../../src/commands/router.js";
 import { LinkService, type LinkChange } from "../../src/services/linking/linkService.js";
+import { PatchNotes } from "../../src/services/patchNotes/patchNotes.js";
 import { DEV_GUILD, FakeChannels, FakeGame, FakeGuild, FakeLinkApi, LINKED_USER, makeConfig, makeStore, TRAINER, tempDir } from "../helpers/fakes.js";
 import { writeMmdb } from "../helpers/mmdb.js";
 
@@ -67,6 +68,7 @@ function setup(overrides: Record<string, string> = {}, artworkDir?: string, with
     metrics,
     linking,
     activity,
+    patchNotes: new PatchNotes({ enabled: true, dir: tempDir("pv-notes-"), channels, store, logger: silentLogger, metrics }),
   });
   const run = (commandName: string, options: Record<string, string> = {}, extra: Partial<CommandInput> = {}) =>
     router.handle({
@@ -374,6 +376,21 @@ describe("account linking commands", () => {
     links.failNext.push("internal");
     expect((await router.handleComponent({ customId: `unlink:confirm:${MEMBER}:${expires}`, guildId: DEV_GUILD, user })).message.content).toMatch(/Something went wrong/);
     expect(links.accounts.has(MEMBER)).toBe(true);
+  });
+
+  it("answers patch notes buttons privately and leaves the review post alone unless it changes", async () => {
+    const { router, store } = setup({ DISCORD_ADMIN_USER_IDS: ADMIN });
+    store.update((state) => {
+      state.patchNotes["r1"] = { title: "Today", posts: ["hello"], status: "review", channelId: "1", controlMessageId: "2", reviewMessageIds: [], createdAt: 0 };
+    });
+    const member = { id: MEMBER, displayName: "Member", roleIds: [], manageGuild: false };
+    const denied = await router.handleComponent({ customId: "patchnotes:post:r1", guildId: DEV_GUILD, user: member });
+    expect(denied.keepMessage).toBe(true);
+    expect(denied.notice).toMatch(/only bot admins/i);
+    const posted = await router.handleComponent({ customId: "patchnotes:post:r1", guildId: DEV_GUILD, user: { ...adminUser, manageGuild: false } });
+    expect(posted.keepMessage).toBe(false);
+    expect(posted.message.content).toMatch(/posted/);
+    expect(posted.message.buttons).toEqual([]);
   });
 
   it("autocompletes /main from the user's own characters only", async () => {

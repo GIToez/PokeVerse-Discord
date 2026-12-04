@@ -25,6 +25,7 @@ import { CalendarSync } from "../services/calendar/calendarSync.js";
 import { CatchAnnouncer } from "../services/catches/catchAnnouncer.js";
 import { ChatRelay } from "../services/chat/chatRelay.js";
 import { StaffChatRelay } from "../services/chat/staffChatRelay.js";
+import { PatchNotes } from "../services/patchNotes/patchNotes.js";
 import { PingRoles } from "../services/pings/pingRoles.js";
 import { ArtworkResolver } from "../services/pokemon/artwork.js";
 import { PokemonAutocomplete } from "../services/pokemon/pokemonLookup.js";
@@ -77,6 +78,7 @@ export class GameIntegration {
   readonly reports: ReportForums;
   readonly boosters: BoosterRewards | undefined;
   readonly pings: PingRoles;
+  readonly patchNotes: PatchNotes;
   private readonly queues: Record<string, DeliveryQueue>;
   private resyncTimer: NodeJS.Timeout | undefined;
   private rolesTimer: NodeJS.Timeout | undefined;
@@ -217,6 +219,7 @@ export class GameIntegration {
       pings: config.announcements.staffPings,
       calendar: config.announcements.calendar,
       staffRooms: config.linking.staffRooms,
+      patchNotes: config.patchNotes.enabled,
       pingRoles: config.pings.roles.map(({ kind, name }) => ({ key: `ping:${kind}` as const, name })),
     });
     this.staffChat = new StaffChatRelay({
@@ -290,6 +293,15 @@ export class GameIntegration {
           onSynced: (discordUserId, member, link) => this.boosters?.observe(discordUserId, member, link),
         })
       : undefined;
+    this.patchNotes = new PatchNotes({
+      enabled: config.patchNotes.enabled,
+      dir: config.patchNotes.dir,
+      channels,
+      store,
+      logger: logger.child({ component: "patch-notes" }),
+      metrics,
+      now: options.now,
+    });
     this.commands = new CommandRouter({
       config,
       game: this.game,
@@ -309,6 +321,7 @@ export class GameIntegration {
       metrics,
       activity: this.activity,
       boosters: this.boosters,
+      patchNotes: this.patchNotes,
       pings: this.pings.enabled
         ? new PingCommands({ pings: this.pings, guild: options.guild, logger: logger.child({ component: "pings" }), metrics })
         : undefined,
@@ -343,6 +356,7 @@ export class GameIntegration {
     this.linking?.start();
     this.boosters?.start();
     this.calendar.start();
+    this.patchNotes.start();
     this.rolesInterval = setInterval(() => this.syncRoles(), 15 * 60_000);
     this.rolesInterval.unref();
   }
@@ -361,6 +375,7 @@ export class GameIntegration {
     clearTimeout(this.rolesTimer);
     clearInterval(this.rolesInterval);
     this.calendar.stop();
+    this.patchNotes.stop();
     this.activity?.stop();
     this.linking?.stop();
     this.boosters?.stop();

@@ -1,7 +1,10 @@
 import type {
   PermissionsBitField} from "discord.js";
 import {
+  ActionRowBuilder,
   AttachmentBuilder,
+  ButtonBuilder,
+  ButtonStyle,
   ChannelType,
   DiscordAPIError,
   GuildScheduledEventEntityType,
@@ -104,11 +107,25 @@ function attachment(file: OutgoingFile): AttachmentBuilder {
   return new AttachmentBuilder(file.data ?? file.path ?? "", { name: file.name });
 }
 
+const BUTTON_STYLES = { primary: ButtonStyle.Primary, secondary: ButtonStyle.Secondary, danger: ButtonStyle.Danger } as const;
+
+/** Buttons in rows of five (Discord allows five rows). */
+function buttonRows(message: OutgoingMessage): Array<ActionRowBuilder<ButtonBuilder>> {
+  const buttons = message.buttons ?? [];
+  return Array.from({ length: Math.min(5, Math.ceil(buttons.length / 5)) }, (_, row) =>
+    new ActionRowBuilder<ButtonBuilder>().addComponents(
+      buttons.slice(row * 5, row * 5 + 5).map((button) =>
+        new ButtonBuilder().setCustomId(button.customId).setLabel(button.label).setStyle(BUTTON_STYLES[button.style]),
+      ),
+    ));
+}
+
 function toCreateOptions(message: OutgoingMessage): MessageCreateOptions {
   return {
     content: message.content,
     embeds: message.embeds,
     files: message.files?.map(attachment),
+    components: message.buttons?.length ? buttonRows(message) : undefined,
     allowedMentions: mentions(message),
     flags: message.suppressEmbeds ? MessageFlags.SuppressEmbeds : undefined,
   };
@@ -120,6 +137,7 @@ function toEditOptions(message: OutgoingMessage): MessageEditOptions {
     embeds: message.embeds ?? [],
     files: message.files?.map(attachment),
     attachments: message.files ? undefined : [],
+    components: buttonRows(message),
     allowedMentions: { parse: [] },
   };
 }

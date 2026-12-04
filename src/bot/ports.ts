@@ -19,7 +19,7 @@ export interface OutgoingMessage {
   files?: OutgoingFile[];
   /** Hide link previews (used for relayed chat). */
   suppressEmbeds?: boolean;
-  /** Buttons (interaction replies only). */
+  /** Buttons: on interaction replies, and on channel posts (patch notes review). An edit without them removes them. */
   buttons?: OutgoingButton[];
   /** Users this message may ping; every other mention stays silent. */
   mentionUserIds?: string[];

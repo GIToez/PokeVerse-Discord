@@ -192,6 +192,10 @@ export const envSchema = z.object({
   REPORT_MENTION_REPORTER: bool(true),
   REPORT_TAG_SYNC: bool(true),
 
+  /** Deployment patch notes: reviewed in #patch-notes-review, posted in #patch-notes. */
+  PATCH_NOTES_ENABLED: bool(true),
+  PATCH_NOTES_DIR: optionalString,
+
   BOOSTER_REWARDS_ENABLED: bool(true),
   BOOSTER_REMINDERS: bool(true),
   BOOSTER_MENTION: bool(true),

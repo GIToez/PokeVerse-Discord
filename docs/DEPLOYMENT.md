@@ -168,3 +168,24 @@ data) are in [ACCOUNT_LINKING.md](ACCOUNT_LINKING.md) and [PRIVACY.md](PRIVACY.m
 - Review the legendary list and the default catch mode for the production community.
 - Decide on log retention for `logs/bot-production.log` (the bot does not rotate it; use
   logrotate with `copytruncate`).
+
+## Patch notes
+
+The game's deployment writes a draft for players (from the "Players" section of each pull
+request since the last deployment) to `data/patch-notes/inbox/<release>.json`. Within a minute
+the bot posts it in the private `#patch-notes-review` channel with **Post** and **Discard**
+buttons; only bot admins (`DISCORD_ADMIN_USER_IDS` / `DISCORD_ADMIN_ROLE_IDS`) can press them.
+Post publishes the messages in `#patch-notes` (or `#game-announcements` if `#patch-notes` is
+missing). Nothing reaches players without that click. Handled drafts move to
+`data/patch-notes/done/`.
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `PATCH_NOTES_ENABLED` | `true` | The two channels and the review |
+| `PATCH_NOTES_DIR` | `data/patch-notes` | Where drafts arrive (`inbox/`) |
+
+Production doesn't create channels by itself: run the setup once (Live server → `discord-setup`)
+to add `#patch-notes` and `#patch-notes-review`. Until then drafts wait in the inbox.
+
+Draft format: `{"id": "<release>", "title": "December 4, 2026", "posts": ["...", "..."]}`,
+1 to 10 posts of at most 2,000 characters each.
