@@ -145,18 +145,18 @@ describe("booster rewards", () => {
     expect(api.deposited(LINKED_USER)).toBe(4);
   });
 
-  it("pays only weeks completed while linked; earlier days still count for the bonuses", async () => {
+  it("pays the weeks completed before the link as soon as the booster links", async () => {
     const { member, link, sync, advance, api, store } = setup();
     member.premiumSince = T0;
     advance(10 * DAY_MS);
     link();
     await sync();
-    expect(api.calls.filter((call) => call.startsWith("booster.week"))).toEqual([]);
+    expect(api.deposited(LINKED_USER)).toBe(1);
     expect(store.get().boosters[LINKED_USER]!.paidWeek).toBe(1);
     advance(18 * DAY_MS);
     await sync();
     // Weeks 2, 3 and 4 (with the loyalty bonus).
-    expect(api.deposited(LINKED_USER)).toBe(4);
+    expect(api.deposited(LINKED_USER)).toBe(5);
   });
 
   it("reminds an unlinked booster once, and once more after an unpaid week, then stops", async () => {
@@ -176,16 +176,50 @@ describe("booster rewards", () => {
     expect(await service.checkUnlinked()).toBe(1);
     expect(posts()).toHaveLength(2);
     expect(api.deposited(LINKED_USER)).toBe(0);
-    // Linking stops the reminders and starts the payouts from the next week.
+    // Linking stops the reminders and pays the weeks boosted before the link.
     advance(HOUR_MS);
     link();
+    await sync();
+    expect(api.deposited(LINKED_USER)).toBe(2);
+    expect(posts()).toHaveLength(3);
+    expect(posts()[2]!.embeds![0]!.description).toContain("Weekly Reward: +2 Soul Coins (2 weeks)");
     advance(WEEK_MS);
     await sync();
-    expect(api.deposited(LINKED_USER)).toBe(1);
+    expect(api.deposited(LINKED_USER)).toBe(3);
     expect(store.get().boosters[LINKED_USER]!.linked).toBe(true);
     guild.members.delete(LINKED_USER);
     await sync();
     expect(store.get().boosters[LINKED_USER]).toBeUndefined();
+  });
+
+  it("keeps weeks from before the link for a game that does not pay them yet, and pays them once it does", async () => {
+    const { member, link, sync, advance, api, store } = setup();
+    api.paysBeforeLink = false;
+    member.premiumSince = T0;
+    advance(2 * WEEK_MS + HOUR_MS);
+    link();
+    await sync();
+    expect(api.deposited(LINKED_USER)).toBe(0);
+    expect(store.get().boosters[LINKED_USER]!.paidWeek).toBe(0);
+    api.paysBeforeLink = true;
+    await sync();
+    expect(api.deposited(LINKED_USER)).toBe(2);
+    expect(store.get().boosters[LINKED_USER]!.paidWeek).toBe(2);
+  });
+
+  it("does not call a linked booster unlinked while the game cannot look the link up", async () => {
+    const { member, link, service, advance, api, posts, links } = setup();
+    link(T0 - DAY_MS);
+    member.premiumSince = T0;
+    advance(WEEK_MS + HOUR_MS);
+    links.failNext.push("database_unavailable");
+    await service.statusText(LINKED_USER);
+    await service.idle();
+    expect(posts()).toEqual([]);
+    expect(api.deposited(LINKED_USER)).toBe(0);
+    await service.statusText(LINKED_USER);
+    await service.idle();
+    expect(api.deposited(LINKED_USER)).toBe(1);
   });
 
   it("can turn reminders and pings off", async () => {
@@ -265,7 +299,7 @@ describe("booster rewards", () => {
     expect(text).toContain(`💎 Next weekly reward: <t:${(T0 + 2 * WEEK_MS) / 1000}:R> (+1 Soul Coin)`);
     expect(text).toContain(`🎁 Next loyalty bonus: <t:${(T0 + 4 * WEEK_MS) / 1000}:R>`);
     expect(text).toContain(`🏆 Next yearly milestone: <t:${(T0 + 52 * WEEK_MS) / 1000}:R>`);
-    expect(text).toContain("Deposited this streak: **0 Soul Coins**");
+    expect(text).toContain("Deposited this streak: **1 Soul Coin**");
     expect(text).toContain("🤝 The server has **0 boosts** (Server Boost Level 0).");
     expect(at()).toBe(T0 + 10 * DAY_MS);
   });

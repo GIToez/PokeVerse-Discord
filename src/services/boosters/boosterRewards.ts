@@ -136,8 +136,8 @@ function nextLevelText(rules: BoosterRules, boosts: { count: number; level: numb
  *
  * The game owns the amounts (weekly, loyalty and yearly bonuses) and the ledger: the bot asks
  * it to deposit week N of the boost that started at `premiumSince`, and the game refuses a
- * week twice, a week that is not due, and weeks completed before the account was linked.
- * Only weeks completed while linked are paid; members who boost without a link get a reminder.
+ * week twice and a week that is not due. Every week of the current streak is paid once the member
+ * links, also the weeks completed before the link; members who boost without a link get a reminder.
  *
  * Boosters are found three ways: linked members at every link sync (LinkService), Discord's
  * "just boosted" system messages, and /booster. Work runs one item at a time.
@@ -265,7 +265,7 @@ export class BoosterRewards {
     if (link === undefined) {
       lines.push(
         "Your Discord account is not linked, so no Soul Coins are deposited.",
-        "In the game, type `!discord link` to get a code, then use `/link` here. Weeks completed before you link are not paid.",
+        "In the game, type `!discord link` to get a code, then use `/link` here. Every week of this boost is paid as soon as you link.",
       );
     } else {
       const nextWeek = Math.floor(elapsed / WEEK_MS) + 1;
@@ -482,10 +482,6 @@ export class BoosterRewards {
     };
     const serverBoosts = this.options.guild()?.boosts().count ?? 0;
     for (let week = record.paidWeek + 1; week <= dueWeeks; week++) {
-      if (record.since + week * WEEK_MS < link.linkedAt * 1000) {
-        record.paidWeek = week;
-        continue;
-      }
       try {
         const result = await this.options.api.week(discordUserId, Math.floor(record.since / 1000), week, serverBoosts);
         record.paidWeek = week;
@@ -500,8 +496,9 @@ export class BoosterRewards {
         this.options.metrics.increment(result.deposited ? "boosters.deposits" : "boosters.deposits_already_paid");
       } catch (error) {
         if (error instanceof BridgeRequestError && error.code === "before_link") {
-          record.paidWeek = week;
-          continue;
+          // A game from before weeks ahead of the link were paid: keep the week, it is paid once the game is updated.
+          this.options.logger.info("The game does not pay boost weeks from before the link yet; retried later", { user: discordUserId, week });
+          break;
         }
         if (error instanceof BridgeRequestError && error.code === "stale_streak") {
           // The game has payments for a later boost: this premiumSince is out of date.
@@ -559,7 +556,7 @@ export class BoosterRewards {
         embeds: [{
           title: "💎 A boost week went unpaid",
           description: `<@${discordUserId}>, you completed another week of boosting, but your Discord account is not linked ` +
-            `to a game account, so no Soul Coins were deposited. ${link} Your rewards start with your next week.`,
+            `to a game account yet. ${link} Every week of this boost is paid as soon as you link, this one too.`,
           color: BOOST_COLOR,
         }],
       });
@@ -687,7 +684,7 @@ export function boosterInfoEmbed(rules: BoosterRules, boosts: { count: number; l
     {
       name: "📌 Good to know",
       value: [
-        "• Only weeks completed while your account is linked are paid.",
+        "• Boosted before linking? Every week of your current boost is paid when you link.",
         "• Removing or transferring your boost resets the streak and the bonuses.",
         "• One reward per member, however many boosts you have.",
         "• `/booster` shows your streak and your next reward (only you can see it).",
