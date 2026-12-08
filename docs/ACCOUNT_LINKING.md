@@ -137,8 +137,9 @@ lost bot state file or a re-run never pays twice.
 
 - The streak is Discord's "boosting since" date. Removing or transferring the boost ends it;
   a new boost starts at week 1 again.
-- Weeks are only paid while linked. An unlinked booster gets one reminder in
-  `#booster-rewards` to link with `/link`, and one note when a week went unpaid.
+- Weeks are paid once the booster is linked, also the weeks of the current boost completed
+  before the link. An unlinked booster gets one reminder in `#booster-rewards` to link with
+  `/link`, and one note when a week is waiting for the link.
 - The first post in `#booster-rewards` explains the rewards and is a live tracker: the bot
   edits it with the server's boosts, the community bonus now and the active perks. Members
   can react but not post.
