@@ -803,8 +803,8 @@ export function envelope<E extends GameEvent>(event: E, options: { time?: number
 
 /**
  * The game's booster rewards with the rules the game enforces: amounts from its own settings,
- * one payment per (Discord user, boost start, week), no week before it is due, no week
- * completed before the link, no outdated streak.
+ * one payment per (Discord user, boost start, week), no week before it is due, no outdated
+ * streak. `paysBeforeLink = false` plays a game from before weeks ahead of the link were paid.
  */
 export class FakeBoosterApi implements BoosterApi {
   connected = true;
@@ -820,6 +820,7 @@ export class FakeBoosterApi implements BoosterApi {
   readonly calls: string[] = [];
   /** Discord user -> linked_at (unix seconds); users missing here are not linked. */
   readonly linkedAt = new Map<string, number>();
+  paysBeforeLink = true;
   failNext: string[] = [];
 
   constructor(private readonly now: () => number) {}
@@ -866,7 +867,7 @@ export class FakeBoosterApi implements BoosterApi {
     if (due > now + 300) {
       throw new BridgeRequestError("not_due", "not due");
     }
-    if (due < linkedAt) {
+    if (!this.paysBeforeLink && due < linkedAt) {
       throw new BridgeRequestError("before_link", "before link");
     }
     const last = [...this.ledger.values()].filter((item) => item.user === discordUserId).sort((a, b) => b.paidAt - a.paidAt)[0];
