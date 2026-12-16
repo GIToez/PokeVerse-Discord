@@ -13,7 +13,7 @@ const DRAFT = {
   posts: ["📋 **PokeVerse Patch Notes**\n- Evolving no longer takes moves away.", "- The Buy Verse Orbs page shows PayPal's buttons."],
 };
 
-function setup(options: { review?: boolean; patchNotes?: boolean } = {}) {
+function setup(options: { review?: boolean; patchNotes?: boolean; newsRole?: string } = {}) {
   const dir = tempDir("pv-notes-");
   mkdirSync(join(dir, "inbox"), { recursive: true });
   const purposes: ChannelPurpose[] = ["announcements"];
@@ -21,7 +21,10 @@ function setup(options: { review?: boolean; patchNotes?: boolean } = {}) {
   if (options.patchNotes !== false) purposes.push("patchNotes");
   const channels = new FakeChannels(purposes);
   const store = makeStore();
-  const notes = new PatchNotes({ enabled: true, dir, channels, store, logger: silentLogger, metrics: new Metrics(), now: () => 1_800_000_000_000 });
+  const pingRoles = options.newsRole
+    ? { mention: async () => ({ content: `<@&${options.newsRole}>`, mentionRoleIds: [options.newsRole!] }) }
+    : undefined;
+  const notes = new PatchNotes({ enabled: true, dir, channels, store, logger: silentLogger, metrics: new Metrics(), pingRoles, now: () => 1_800_000_000_000 });
   const drop = (name: string, body: unknown) => writeFileSync(join(dir, "inbox", name), typeof body === "string" ? body : JSON.stringify(body));
   return { dir, channels, store, notes, drop };
 }
@@ -68,6 +71,29 @@ describe("patch notes", () => {
     const again = await notes.handleClick({ customId: `patchnotes:post:${DRAFT.id}`, userName: "Neonyo", isAdmin: true });
     expect(again.notice).toMatch(/already posted/);
     expect(channels.channel("patchNotes").sent).toHaveLength(2);
+  });
+
+  it("pings News Pings with the first posted message, and only in #patch-notes", async () => {
+    const { notes, channels, drop } = setup({ newsRole: "555" });
+    drop("a.json", DRAFT);
+    await notes.scan();
+    expect(channels.channel("patchNotesReview").sent.every((item) => !item.message.mentionRoleIds?.length)).toBe(true);
+
+    await notes.handleClick({ customId: `patchnotes:post:${DRAFT.id}`, userName: "Neonyo", isAdmin: true });
+    const sent = channels.channel("patchNotes").sent;
+    expect(sent).toHaveLength(2);
+    expect(sent[0]!.message.content).toBe(`<@&555>\n${DRAFT.posts[0]}`);
+    expect(sent[0]!.message.mentionRoleIds).toEqual(["555"]);
+    expect(sent[1]!.message.mentionRoleIds).toBeUndefined();
+  });
+
+  it("posts the ping on its own when the first message is full", async () => {
+    const { notes, channels, drop } = setup({ newsRole: "555" });
+    const full = { ...DRAFT, posts: ["x".repeat(2000), DRAFT.posts[1]] };
+    drop("a.json", full);
+    await notes.scan();
+    await notes.handleClick({ customId: `patchnotes:post:${DRAFT.id}`, userName: "Neonyo", isAdmin: true });
+    expect(channels.channel("patchNotes").contents()).toEqual(["<@&555>", ...full.posts]);
   });
 
   it("posts once when Post is pressed twice at the same time", async () => {

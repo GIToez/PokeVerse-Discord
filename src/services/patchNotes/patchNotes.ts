@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { z } from "zod";
 import type { ChannelDirectory, OutgoingMessage } from "../../bot/ports.js";
 import type { Logger } from "../../utils/logger.js";
+import type { PingMention } from "../pings/pingRoles.js";
 import type { Metrics } from "../../utils/metrics.js";
 import type { StateStore } from "../../utils/stateStore.js";
 
@@ -38,6 +39,8 @@ export interface PatchNotesOptions {
   store: StateStore;
   logger: Logger;
   metrics: Metrics;
+  /** Pings the News Pings role with the first posted message (PingRoles); absent or off: no ping. */
+  pingRoles?: { mention(kinds: ["news"]): Promise<PingMention | undefined> };
   pollMs?: number;
   now?: () => number;
 }
@@ -61,7 +64,7 @@ export function reviewControls(draft: Pick<PatchNotesDraft, "id" | "title" | "po
     content:
       `📝 **Patch notes ready for review: ${draft.title}**\n` +
       `The ${count === 1 ? "message" : `${count} messages`} above ${count === 1 ? "is" : "are"} what players will see. ` +
-      "**Post** publishes them in #patch-notes; **Discard** drops them. Only bot admins can press these.",
+      "**Post** publishes them in #patch-notes and pings News Pings; **Discard** drops them. Only bot admins can press these.",
     buttons: [
       { customId: `${PATCH_NOTES_BUTTON}:post:${draft.id}`, label: "Post", style: "primary" },
       { customId: `${PATCH_NOTES_BUTTON}:discard:${draft.id}`, label: "Discard", style: "danger" },
@@ -210,7 +213,18 @@ export class PatchNotes {
     this.busy.add(id);
     try {
       const postedMessageIds: string[] = [];
-      for (const post of record.posts) {
+      // News Pings members hear about it: the role's mention leads the first message, or goes on
+      // its own when the first message has no room left for it
+      const mention = await this.options.pingRoles?.mention(["news"]);
+      for (const [index, post] of record.posts.entries()) {
+        if (index === 0 && mention?.content) {
+          const content = `${mention.content}\n${post}`;
+          if (content.length <= 2000) {
+            postedMessageIds.push(await target.send({ content, mentionRoleIds: mention.mentionRoleIds }));
+            continue;
+          }
+          postedMessageIds.push(await target.send(mention));
+        }
         postedMessageIds.push(await target.send({ content: post }));
       }
       this.options.store.update((state) => {
