@@ -81,6 +81,14 @@ describe("spawn alerts", () => {
     expect(startupAllowed.announcer.handle(envelope({ ...SHINY, startup: true })).action).toBe("announce");
   });
 
+  it("announces rare spawns as returning and never staff spawns", () => {
+    const { announcer } = setup();
+    expect(announcer.handle(envelope({ ...SHINY, species: "Shiny Gyarados", source: "rare", creatureId: 5 })).action).toBe("announce");
+    expect(buildSpawnEmbed({ ...SHINY, species: "Shiny Gyarados", source: "rare" }, 0, "near Mahogany").description)
+      .toContain("has returned near Mahogany");
+    expect(announcer.handle(envelope({ ...SHINY, source: "staff", creatureId: 6 }))).toEqual({ action: "skip", reason: "source" });
+  });
+
   it("shows the location only when available and enabled", () => {
     expect(describeLocation(SHINY, "none")).toBeUndefined();
     expect(describeLocation(SHINY, "town")).toBe("near Pallet");

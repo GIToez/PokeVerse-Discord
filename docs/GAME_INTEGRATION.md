@@ -190,7 +190,9 @@ Those four commits are now on game `main`. The current series is one commit on `
   `Game::playerBroadcastMessage` (client broadcasts). Optional `config.local.lua`.
 - **Lua** (`056-discordBridge.lua`): chat (`onTalkChannel`), catch (after the ball was
   created in all three catch functions), spawn (`onMonsterSpawn`, `doCreateMonster`,
-  fishing, headbutt; shiny and legendary only), `/b`, `/bc` and `/shutdown` hooks, and the
+  fishing, headbutt; shiny and legendary only; `source` `rare` for the game's one-of-a-kind
+  spawns, sent only when one truly comes back, and `staff` for a staff member's `/m`, which
+  the bot never announces), `/b`, `/bc` and `/shutdown` hooks, and the
   read-only request handlers. Every hook is wrapped in `pcall` and does nothing while the
   bridge is disabled.
 - **Tests**: `scripts/discord-bridge-test.py` in the game's Linux server test.

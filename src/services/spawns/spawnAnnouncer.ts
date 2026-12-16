@@ -31,6 +31,7 @@ export type SpawnDecision =
 const SOURCE_LABELS: Record<string, string> = {
   spawn: "Wild spawn",
   script: "Event",
+  rare: "Rare spawn",
   fishing: "Fishing",
   headbutt: "Headbutt",
 };
@@ -83,7 +84,8 @@ export function buildSpawnEmbed(event: SpawnEvent, time: number, location: strin
   return {
     author: { name: event.legendary ? "Legendary sighting" : "Shiny sighting" },
     title: `${event.legendary ? "👑" : "✨"} ${name} spotted!`,
-    description: `**${plain(event.species)}** has appeared${location?.startsWith("near ") ? ` ${plain(location)}` : ""}! Be the first to catch it.`,
+    // a rare spawn (the Red Gyarados, the Friday Lapras) is one of a kind and comes back
+    description: `**${plain(event.species)}** has ${event.source === "rare" ? "returned" : "appeared"}${location?.startsWith("near ") ? ` ${plain(location)}` : ""}! Be the first to catch it.`,
     color: event.legendary ? COLORS.legendary : COLORS.shiny,
     fields,
     footer: event.dexNumber ? { text: `Pokédex #${padDex(event.dexNumber)}` } : undefined,
