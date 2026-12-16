@@ -26,7 +26,7 @@ describe("configuration", () => {
     expect(config.log.format).toBe("pretty");
     expect(config.bridge).toMatchObject({ host: "127.0.0.1", port: 7199 });
     expect(config.stateFile.endsWith(join("data", "state.development.json"))).toBe(true);
-    expect(config.spawns.sources).toEqual(new Set(["spawn", "script", "fishing", "headbutt"]));
+    expect(config.spawns.sources).toEqual(new Set(["spawn", "script", "rare", "fishing", "headbutt"]));
   });
 
   it("uses production defaults only with explicit confirmation", () => {

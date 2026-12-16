@@ -9,7 +9,8 @@ export type Profile = (typeof PROFILES)[number];
 export const SPAWN_LOCATION_MODES = ["none", "town", "coordinates"] as const;
 /** A shiny legendary is announced exactly once, in one of these channels. */
 export const SHINY_LEGENDARY_ROUTES = ["legendary", "shiny"] as const;
-export const SPAWN_SOURCES = ["spawn", "script", "fishing", "headbutt"] as const;
+// The game's spawn sources that can be announced. "staff" (a staff member's /m) is never one of them.
+export const SPAWN_SOURCES = ["spawn", "script", "rare", "fishing", "headbutt"] as const;
 /** How the private #player-activity channel shows IP addresses. */
 export const ACTIVITY_IP_MODES = ["full", "masked", "hidden"] as const;
 
