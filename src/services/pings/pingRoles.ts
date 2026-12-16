@@ -12,7 +12,7 @@ export const PING_DESCRIPTIONS: Record<PingKind, string> = {
   tournament: "An hour before each tournament",
   shiny: "Shiny Pokémon spawns in #shiny-spawns",
   legendary: "Wild legendaries in #legendary-spawns",
-  news: "News posts in #game-announcements",
+  news: "News posts in #game-announcements, and the patch notes in #patch-notes",
   server: "Restarts and maintenance in #server-status",
 };
 

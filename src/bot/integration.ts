@@ -300,6 +300,7 @@ export class GameIntegration {
       store,
       logger: logger.child({ component: "patch-notes" }),
       metrics,
+      pingRoles: this.pings,
       now: options.now,
     });
     this.commands = new CommandRouter({

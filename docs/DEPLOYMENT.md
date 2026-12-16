@@ -176,7 +176,8 @@ request since the last deployment) to `data/patch-notes/inbox/<release>.json`. W
 the bot posts it in the private `#patch-notes-review` channel with **Post** and **Discard**
 buttons; only bot admins (`DISCORD_ADMIN_USER_IDS` / `DISCORD_ADMIN_ROLE_IDS`) can press them.
 Post publishes the messages in `#patch-notes` (or `#game-announcements` if `#patch-notes` is
-missing). Nothing reaches players without that click. Handled drafts move to
+missing), the first one pinging the **News Pings** role (when ping roles are on). Nothing reaches
+players without that click. Handled drafts move to
 `data/patch-notes/done/`.
 
 | Key | Default | Meaning |
