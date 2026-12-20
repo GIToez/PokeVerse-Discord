@@ -112,6 +112,9 @@ function deliveryText(winner: GiveawayWinnerRecord): string {
   if (winner.status === "delivered") {
     return winner.character ? `sent to ${plain(winner.character)}'s PC inbox` : "sent to the PC inbox";
   }
+  if (winner.character) {
+    return `waiting for ${plain(winner.character)}'s next login (or use \`/claim\`)`;
+  }
   return "waiting: use `/claim` here or `!claim` in game";
 }
 
@@ -527,8 +530,10 @@ export class Giveaways {
     ];
     if (giveaway.prize.kind === "orbs") {
       lines.push("The Verse Orbs are already on your account: spend them in the Store.");
-    } else if (winners.some((winner) => winner.status === "pending")) {
+    } else if (winners.some((winner) => winner.status === "pending" && !winner.character)) {
       lines.push("Your prize is waiting: use `/claim` here to pick the character that gets it, or type `!claim` in game.");
+    } else if (winners.some((winner) => winner.status === "pending")) {
+      lines.push("Your prize goes to your main character's PC inbox at their next login (or pick another with `/claim`).");
     } else {
       lines.push("Your prize is in your main character's PC inbox.");
     }
@@ -713,6 +718,9 @@ export class Giveaways {
         return `Waiting for you:\n${list}\nUse \`/claim character:<name>\` to send them to one of your characters.`;
       }
       const result = await this.options.api.claim(userId, character);
+      if (result.atLogin && result.atLogin.length > 0) {
+        return `${plain(result.character)} isn't in the game right now: ${result.atLogin.map(plain).join(", ")} will be in their PC inbox when they log in.`;
+      }
       if (result.delivered.length === 0 && result.waiting === 0) {
         return "You have no giveaway prizes waiting.";
       }

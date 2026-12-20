@@ -709,6 +709,8 @@ export const giveawayClaimResultSchema = z.object({
   character: z.string(),
   delivered: z.array(z.string()),
   waiting: z.number().int().min(0),
+  /** The character is offline: these arrive at its next login. */
+  atLogin: z.array(z.string()).optional(),
 });
 export type GiveawayClaimResult = z.infer<typeof giveawayClaimResultSchema>;
 

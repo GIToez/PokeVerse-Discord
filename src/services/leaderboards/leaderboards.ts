@@ -141,7 +141,7 @@ export function renderPayout(payout: LeaderboardPayout): OutgoingMessage | undef
   }
   const week = new Date(payout.weekStart * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
   const delivery = held
-    ? "Verse Orbs are on your account. Items wait for you: use `/claim` here or `!claim` in game."
+    ? "Verse Orbs are on your account. Items go to your main character's PC inbox (at their next login if they're offline), or use `/claim` to pick a character."
     : "Verse Orbs are on your account and items are in your main character's PC inbox.";
   return {
     content: [`🎉 **Weekly leaderboard winners** (week of ${week})`, "", sections.join("\n\n"), "", delivery,
