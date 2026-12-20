@@ -209,7 +209,7 @@ Those four commits are now on game `main`. The current series is one commit on `
   message in the Counselor or Staff channel, chosen by room name, never by id) and the `link.*`
   requests, which only change `discord_account_links`. Lookups are read-only and run
   inside the game; the bot has no database access.
-- Staff characters are hidden from `/trainer`.
+- Staff characters show on `/trainer` with a PokeVerse Staff badge and their staff group, and never as online (older game servers hide them).
 - Per-operation authorization: every `link.*` request carries the `discordUserId` it acts
   for. The bot sends the id of the user who ran the command; only the admin recovery
   command `/pokeverse unlink` sends another user's id, and it checks the bot's admin list

@@ -19,8 +19,9 @@ color is the vocation's.
 - What the trainer made private on their card (play time, statistics, trophies) is left out.
 - Game servers from before the Trainer Card only send the profile without the card fields.
 
-- Only existing, non-deleted characters of this world. Staff characters are reported as
-  "not found".
+- Only existing, non-deleted characters of this world. Staff characters show a PokeVerse
+  Staff badge with their staff group and never whether they are online (game servers from
+  before this report them as "not found").
 - Names: letters, spaces, apostrophes and dashes, 2-30 characters.
 - The game answers from live data for online characters and from the database for offline
   ones. The bot never queries the database itself.

@@ -152,6 +152,15 @@ describe("/trainer", () => {
     expect(embed.footer).toBeUndefined();
   });
 
+  it("shows staff with their group and never whether they are online", async () => {
+    const { run, game } = setup();
+    game.trainers.set("staff trainer", { ...TRAINER, name: "Staff Trainer", online: false, staff: "Gamemaster" });
+    const response = await run("trainer", { name: "Staff Trainer" });
+    const embed = response.message.embeds![0]!;
+    expect(embed.author?.name).toBe("Trainer Card · Staff");
+    expect(embed.description).toContain("🛡️ **PokeVerse Staff** · Gamemaster");
+  });
+
   it("handles not found, invalid names and an offline game", async () => {
     const { run, game } = setup();
     expect((await run("trainer", { name: "Nobody" })).message.embeds![0]!.description).toBe('No trainer named "Nobody" was found.');
