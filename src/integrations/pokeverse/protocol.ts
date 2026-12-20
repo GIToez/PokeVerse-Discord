@@ -437,6 +437,8 @@ export const trainerResultSchema = z.union([
     tournamentsWon: z.number(),
     achievements: z.object({ earned: z.number(), total: z.number(), recent: z.array(z.string()) }),
     mastery: z.string().nullish(),
+    /** The staff group's name ("Gamemaster", ...) for a staff trainer; older game servers hide staff. */
+    staff: z.string().nullish(),
     /** The Trainer Card; game servers from before it leave it out. */
     card: trainerCardSchema.optional(),
   }),

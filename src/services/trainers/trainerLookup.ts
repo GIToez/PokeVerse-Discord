@@ -102,6 +102,7 @@ export function buildTrainerEmbed(trainer: FoundTrainer): APIEmbed {
   });
 
   const description = [
+    trainer.staff ? `🛡️ **PokeVerse Staff** · ${plain(trainer.staff)}` : undefined,
     card ? `***${plain(card.title)}***` : undefined,
     card?.about ? card.about.split("\n").map((line) => `> ${plain(line)}`).join("\n") : undefined,
   ].filter(Boolean).join("\n");
@@ -111,7 +112,8 @@ export function buildTrainerEmbed(trainer: FoundTrainer): APIEmbed {
   ].filter(Boolean).join(" · ");
 
   return {
-    author: { name: `Trainer Card · ${trainer.online ? "🟢 Online" : "⚫ Offline"}` },
+    // the game never says whether staff are online
+    author: { name: trainer.staff ? "Trainer Card · Staff" : `Trainer Card · ${trainer.online ? "🟢 Online" : "⚫ Offline"}` },
     title: plain(trainer.name),
     description: description || undefined,
     color: style?.color ?? (trainer.online ? COLORS.success : COLORS.neutral),
