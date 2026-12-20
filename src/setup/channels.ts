@@ -31,7 +31,7 @@ export interface ChannelDefinition {
   type?: "text" | "forum";
   tags?: ForumTagSpec[];
   /** The config switch the channel belongs to; without one it is always set up. */
-  feature?: "activity" | "bugReports" | "playerReports" | "boosterRewards" | "staffRooms" | "patchNotes" | "giveaways";
+  feature?: "activity" | "bugReports" | "playerReports" | "boosterRewards" | "staffRooms" | "patchNotes" | "giveaways" | "leaderboards";
 }
 
 const POST: PermissionName[] = ["ViewChannel", "SendMessages", "EmbedLinks", "ReadMessageHistory"];
@@ -144,6 +144,17 @@ export const CHANNEL_DEFINITIONS: readonly ChannelDefinition[] = [
     required: POST,
     group: "main",
     feature: "giveaways",
+  },
+  {
+    purpose: "leaderboards",
+    name: "leaderboards",
+    topic: "PokeVerse leaderboards, updated every half hour. The weekly boards reset Monday 00:00 server time and their top 3 win prizes. " +
+      "Use /leaderboard to see your own place.",
+    readOnly: true,
+    everyoneAllow: ["AddReactions", "ReadMessageHistory"],
+    required: POST,
+    group: "main",
+    feature: "leaderboards",
   },
   {
     purpose: "bugReports",

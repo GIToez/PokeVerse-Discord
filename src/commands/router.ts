@@ -20,6 +20,8 @@ import type { LinkService } from "../services/linking/linkService.js";
 import { LINK_COMMANDS, type LinkCommands } from "./linkCommands.js";
 import { PING_COMMAND, type PingCommands } from "./pingCommands.js";
 import { PATCH_NOTES_BUTTON, type PatchNotes } from "../services/patchNotes/patchNotes.js";
+import { LEADERBOARD_BOARDS, type LeaderboardBoard } from "../integrations/pokeverse/protocol.js";
+import type { Leaderboards } from "../services/leaderboards/leaderboards.js";
 import { CLAIM_COMMAND, GIVEAWAY_BUTTON, GIVEAWAY_COMMAND, type GiveawayCommands } from "./giveawayCommands.js";
 
 export interface CommandUser {
@@ -79,13 +81,15 @@ export interface CommandRouterOptions {
   pings?: PingCommands | undefined;
   /** Post and Discard on patch notes in #patch-notes-review. */
   patchNotes?: PatchNotes | undefined;
+  /** /leaderboard (absent when leaderboards are off). */
+  leaderboards?: Leaderboards | undefined;
   /** /giveaway, /claim and the giveaway buttons (absent when giveaways are off). */
   giveaways?: GiveawayCommands | undefined;
 }
 
 /** Commands whose replies are always private. */
 export function isPrivateCommand(commandName: string): boolean {
-  return commandName === "pokeverse" || commandName === "booster" || commandName === GIVEAWAY_COMMAND || commandName === CLAIM_COMMAND || commandName === PING_COMMAND || (LINK_COMMANDS as readonly string[]).includes(commandName);
+  return commandName === "pokeverse" || commandName === "booster" || commandName === GIVEAWAY_COMMAND || commandName === CLAIM_COMMAND || commandName === "leaderboard" || commandName === PING_COMMAND || (LINK_COMMANDS as readonly string[]).includes(commandName);
 }
 
 /** A free GeoIP database is refreshed monthly; older than this, the refresh stopped working. */
@@ -129,6 +133,22 @@ export class CommandRouter {
           return await this.pokemon(input);
         case "server":
           return await this.server();
+        case "leaderboard": {
+          if (!this.options.leaderboards) {
+            return reply("Leaderboards are not enabled on this server.");
+          }
+          if (!this.allowLookup(input.user)) {
+            return reply("You are using lookups too quickly. Please wait a few seconds.");
+          }
+          if (!this.options.game.connected) {
+            return reply(OFFLINE_TEXT);
+          }
+          const board = input.options.board as LeaderboardBoard;
+          if (!LEADERBOARD_BOARDS.includes(board)) {
+            return reply("Pick a board from the list.");
+          }
+          return { ephemeral: true, message: await this.options.leaderboards.lookup(board, input.user.id) };
+        }
         case "pokeverse":
           return await this.admin(input);
         case "booster":

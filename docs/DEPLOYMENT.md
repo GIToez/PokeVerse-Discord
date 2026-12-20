@@ -133,6 +133,9 @@ New settings, all optional, with these defaults when they are not in `.env.produ
 | `BOOSTER_REWARDS_ENABLED` | `true` | Soul Coin rewards for server boosters in `#booster-rewards` (needs `LINKING_ENABLED`) |
 | `BOOSTER_REMINDERS` | `true` | Remind an unlinked booster once to link their account |
 | `BOOSTER_MENTION` | `true` | Ping the booster on their reward post |
+| `LEADERBOARDS_ENABLED` | `true` | `#leaderboards` and `/leaderboard` (the weekly prizes also need giveaways on in the game) |
+| `LEADERBOARD_REFRESH_MINUTES` | `30` | How often the board posts are updated (and a finished week paid) |
+| `LEADERBOARD_CHAMPION_ROLE` | `Weekly Champion` | The role the weekly boards' #1s get for the week (empty: none) |
 | `GIVEAWAYS_ENABLED` | `true` | Giveaways in `#giveaways`, `/giveaway`, `/claim` (needs `LINKING_ENABLED` and a game server with the `giveaway.*` requests) |
 | `GIVEAWAY_BOOSTER_ENTRIES` | `1` | Extra draw entries for server boosters (0 for none) |
 | `GIVEAWAY_ITEM_DELIVERY` | `main` | Item prizes go to the winner's main character (`main`) or wait for `/claim` (`hold`) |

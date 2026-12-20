@@ -39,7 +39,7 @@ export interface ChannelReport {
 }
 
 /** `staff:<id>`: the role for in-game group `<id>` (Tutor, Gamemaster, ...). `ping:<kind>`: an opt-in ping role. */
-export type RoleKey = "verified" | "premium" | `staff:${number}` | `ping:${PingKind}`;
+export type RoleKey = "verified" | "premium" | "champion" | `staff:${number}` | `ping:${PingKind}`;
 
 export interface RoleReport {
   key: RoleKey;
@@ -83,6 +83,9 @@ export interface SetupOptions {
   patchNotes?: boolean;
   /** #giveaways (needs account linking). */
   giveaways?: boolean;
+  /** #leaderboards, and the Weekly Champion role when its name is set. */
+  leaderboards?: boolean;
+  championRoleName?: string;
   /** Opt-in ping roles members pick for themselves (created without linking too). */
   pingRoles?: Array<{ key: `ping:${PingKind}`; name: string }>;
 }
@@ -151,7 +154,7 @@ export class ChannelSetup {
     const { activity, reports } = this.options;
     const staffRooms = (this.options.staffRooms ?? false) && this.options.linking.enabled &&
       this.options.linking.roles.some((role) => role.key.startsWith("staff:"));
-    const enabled = { activity: activity.enabled, bugReports: reports.bugs, playerReports: reports.players, boosterRewards: this.options.boosters ?? false, staffRooms, patchNotes: this.options.patchNotes ?? false, giveaways: this.options.giveaways ?? false };
+    const enabled = { activity: activity.enabled, bugReports: reports.bugs, playerReports: reports.players, boosterRewards: this.options.boosters ?? false, staffRooms, patchNotes: this.options.patchNotes ?? false, giveaways: this.options.giveaways ?? false, leaderboards: this.options.leaderboards ?? false };
     return CHANNEL_DEFINITIONS.filter((definition) => !definition.feature || enabled[definition.feature]);
   }
 
@@ -543,7 +546,11 @@ export class ChannelSetup {
 
   /** Linking roles (when linking is on), then the ping roles. */
   private managedRoles(): Array<{ key: RoleKey; name: string }> {
-    return [...(this.options.linking.enabled ? this.options.linking.roles : []), ...(this.options.pingRoles ?? [])];
+    return [
+      ...(this.options.linking.enabled ? this.options.linking.roles : []),
+      ...(this.options.pingRoles ?? []),
+      ...(this.options.leaderboards && this.options.championRoleName ? [{ key: "champion" as const, name: this.options.championRoleName }] : []),
+    ];
   }
 
   private async inspectRoles(guild: GuildPort): Promise<RoleReport[]> {

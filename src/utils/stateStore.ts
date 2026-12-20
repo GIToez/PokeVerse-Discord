@@ -19,6 +19,7 @@ export const CHANNEL_PURPOSES = [
   "patchNotes",
   "patchNotesReview",
   "giveaways",
+  "leaderboards",
 ] as const;
 
 export type ChannelPurpose = (typeof CHANNEL_PURPOSES)[number];
@@ -216,6 +217,18 @@ const stateSchema = z.object({
   patchNotes: z.record(patchNotesSchema).default({}),
   /** Giveaways by id; ended ones are kept a while for rerolls. */
   giveaways: z.record(giveawaySchema).default({}),
+  /** #leaderboards: the post of each board, rank snapshots for the arrows, the weeks paid. */
+  leaderboards: z.object({
+    posts: z.record(z.string()).default({}),
+    /** Ranks (by character name) of each board as first seen today, and the day before's. */
+    snapshot: z.object({ day: z.string(), ranks: z.record(z.record(z.number())) }).optional(),
+    previous: z.record(z.record(z.number())).default({}),
+    /** weekStart of the last week whose winners were posted. */
+    lastPaidWeek: z.number().optional(),
+    /** Who holds the Weekly Champion role, and last week's 1st place name per weekly board. */
+    champions: z.array(z.string()).default([]),
+    lastWinners: z.record(z.string()).default({}),
+  }).default({ posts: {}, previous: {}, champions: [], lastWinners: {} }),
   /** Calendar occurrences (keys) and member milestones that already got their giveaway. */
   giveawayAuto: z.object({ holidays: z.array(z.string()).default([]), milestone: z.number().int().optional() }).default({ holidays: [] }),
 });
@@ -238,7 +251,7 @@ export class StateStore {
 
   private load(): BotState {
     if (!existsSync(this.file)) {
-      return { version: 1, profile: this.profile, channels: {}, roles: {}, linkedMembers: {}, legendaryEncounters: {}, legendarySets: {}, calendarEvents: {}, reportPosts: {}, boosters: {}, patchNotes: {}, giveaways: {}, giveawayAuto: { holidays: [] } };
+      return { version: 1, profile: this.profile, channels: {}, roles: {}, linkedMembers: {}, legendaryEncounters: {}, legendarySets: {}, calendarEvents: {}, reportPosts: {}, boosters: {}, patchNotes: {}, giveaways: {}, giveawayAuto: { holidays: [] }, leaderboards: { posts: {}, previous: {}, champions: [], lastWinners: {} } };
     }
     const parsed = stateSchema.parse(JSON.parse(readFileSync(this.file, "utf8")));
     if (parsed.profile !== this.profile) {

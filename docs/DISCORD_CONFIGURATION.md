@@ -219,6 +219,21 @@ transferring the last boost clears the start date and the streak starts again. T
 total boost count and level are visible to the bot (no extra intent); they drive the
 community bonus and the server-wide perks.
 
+## Leaderboards
+
+With `LEADERBOARDS_ENABLED=true`, setup creates the read-only `#leaderboards` channel and the
+**Weekly Champion** role (`LEADERBOARD_CHAMPION_ROLE`; the bot's role must be above it). The bot
+keeps one post per board and edits it every `LEADERBOARD_REFRESH_MINUTES`: the top 10 with medals,
+each board's extra (vocation, Pokédex %, last shiny, win rate, tower), a linked trainer's mention,
+and ▲▼/🆕 against the day before. The game ranks them and leaves out staff and trainers who hide
+their statistics on their Trainer Card.
+
+The weekly boards (Catches, Shinies, Quests) run from Monday 00:00 server time and show their
+prizes and a countdown. On the first update after the week ends the game pays the top 3 linked
+accounts of each (1st: 1 Verse Orb, 2 Rare Candy, 10 Ultra Balls; 2nd: 1 Rare Candy, 5 Ultra Balls;
+3rd: 3 Ultra Balls; the Verse Orb once per account and week), the bot posts the winners with a
+ping, and moves the Weekly Champion role to the new #1s.
+
 ## Giveaways
 
 With `GIVEAWAYS_ENABLED=true` (and account linking), setup creates the read-only `#giveaways`
