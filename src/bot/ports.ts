@@ -201,6 +201,8 @@ export interface GuildPort {
   setNickname(userId: string, nickname: string | null, reason: string): Promise<void>;
   /** Active server boosts (all members together) and the server boost level, 0-3. */
   boosts(): { count: number; level: number };
+  /** Members in the guild (Discord's count, bots included). */
+  memberCount(): Promise<number>;
   /** Returns the event's id. */
   createScheduledEvent(spec: ScheduledEventSpec, reason: string): Promise<string>;
   /** Resolves false when the event no longer exists. A started event only takes a new end, name and description. */

@@ -8,6 +8,12 @@ import {
   boosterWeekResultSchema,
   bridgeConfigResultSchema,
   chatSendResultSchema,
+  giveawayAwardResultSchema,
+  giveawayCheckResultSchema,
+  giveawayClaimResultSchema,
+  giveawayPendingResultSchema,
+  giveawayPrizeResultSchema,
+  giveawayRulesResultSchema,
   linkAccountResultSchema,
   linkCharactersResultSchema,
   linkListResultSchema,
@@ -26,6 +32,13 @@ import {
   type BoosterWeekResult,
   type BridgeConfigResult,
   type CalendarRangeResult,
+  type GiveawayAwardResult,
+  type GiveawayCheckResult,
+  type GiveawayClaimResult,
+  type GiveawayPendingResult,
+  type GiveawayPrizeKind,
+  type GiveawayPrizeResult,
+  type GiveawayRules,
   type StaffRoom,
   type LinkAccountResult,
   type LinkCharactersResult,
@@ -108,6 +121,33 @@ export interface BoosterApi {
   week(discordUserId: string, boostSince: number, week: number, serverBoosts: number): Promise<BoosterWeekResult>;
   /** Tells the game the server boost level (0-3) for its server-wide perks (`boostPerks`). */
   level(level: number, boosts: number): Promise<BoostLevelResult>;
+}
+
+/** A prize as staff enter it; the game checks and names it. */
+export interface GiveawayPrizeSpec {
+  kind: GiveawayPrizeKind;
+  amount: number;
+  /** Item name or id (items only). */
+  item?: string;
+}
+
+export interface GiveawayEntryRules {
+  /** Unix seconds: the link must be older than the giveaway. */
+  linkedBefore?: number;
+  minLevel?: number;
+  minDays?: number;
+}
+
+/** Discord giveaways: the game checks who may enter and pays the prizes (linked accounts only). */
+export interface GiveawayApi {
+  readonly connected: boolean;
+  rules(): Promise<GiveawayRules>;
+  prize(prize: GiveawayPrizeSpec): Promise<GiveawayPrizeResult>;
+  check(discordUserId: string, rules: GiveawayEntryRules): Promise<GiveawayCheckResult>;
+  /** Idempotent per giveaway and winner. `deliver: "hold"` keeps an item prize for /claim. */
+  award(giveawayId: string, discordUserId: string, prize: GiveawayPrizeSpec, title: string, deliver: "main" | "hold"): Promise<GiveawayAwardResult>;
+  pending(discordUserId: string): Promise<GiveawayPendingResult>;
+  claim(discordUserId: string, character: string): Promise<GiveawayClaimResult>;
 }
 
 export function createGameApi(client: BridgeClient): GameApi {
@@ -193,5 +233,20 @@ export function createAnnouncementApi(client: BridgeClient): AnnouncementApi {
     roles: async (roles, everyone) =>
       (await client.request("announcements.roles", { roles, everyone }, announcementRolesResultSchema)).roles,
     calendarRange: (from, to) => client.request("calendar.range", { from, to }, calendarRangeResultSchema),
+  };
+}
+
+export function createGiveawayApi(client: BridgeClient): GiveawayApi {
+  return {
+    get connected() {
+      return client.connected;
+    },
+    rules: () => client.request("giveaway.rules", {}, giveawayRulesResultSchema),
+    prize: (prize) => client.request("giveaway.prize", { ...prize }, giveawayPrizeResultSchema),
+    check: (discordUserId, rules) => client.request("giveaway.check", { discordUserId, ...rules }, giveawayCheckResultSchema),
+    award: (giveawayId, discordUserId, prize, title, deliver) =>
+      client.request("giveaway.award", { giveawayId, discordUserId, prize: { ...prize }, title, deliver }, giveawayAwardResultSchema),
+    pending: (discordUserId) => client.request("giveaway.pending", { discordUserId }, giveawayPendingResultSchema),
+    claim: (discordUserId, character) => client.request("giveaway.claim", { discordUserId, character }, giveawayClaimResultSchema),
   };
 }

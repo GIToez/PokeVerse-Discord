@@ -18,6 +18,7 @@ export const CHANNEL_PURPOSES = [
   "staffGamemasters",
   "patchNotes",
   "patchNotesReview",
+  "giveaways",
 ] as const;
 
 export type ChannelPurpose = (typeof CHANNEL_PURPOSES)[number];
@@ -129,6 +130,51 @@ const patchNotesSchema = z.object({
 
 export type PatchNotesRecord = z.infer<typeof patchNotesSchema>;
 
+const giveawayEntrySchema = z.object({
+  /** Tickets in the draw: 1, more for server boosters. */
+  weight: z.number().int().min(1),
+  accountKey: z.string().optional(),
+  ipKey: z.string().optional(),
+  at: z.number(),
+});
+
+const giveawayWinnerSchema = z.object({
+  userId: z.string(),
+  /** paid (Verse Orbs), delivered (item sent), pending (item waiting for /claim). */
+  status: z.string(),
+  character: z.string().optional(),
+  text: z.string(),
+  accountKey: z.string().optional(),
+  ipKey: z.string().optional(),
+  at: z.number(),
+});
+
+/** A giveaway the bot runs; the game checks entries and pays (110-discordGiveaways.lua). */
+const giveawaySchema = z.object({
+  id: z.string(),
+  /** timed: a draw at `endsAt`; drop: the first `winners` eligible members to press Claim win. */
+  kind: z.enum(["timed", "drop"]),
+  /** Who started it: staff (/giveaway), a holiday or a member milestone. */
+  source: z.enum(["staff", "holiday", "milestone"]),
+  title: z.string(),
+  prize: z.object({ kind: z.enum(["orbs", "item"]), amount: z.number().int(), item: z.string().optional(), text: z.string() }),
+  winners: z.number().int().min(1),
+  minLevel: z.number().int().optional(),
+  minDays: z.number().int().optional(),
+  createdBy: z.string(),
+  createdAt: z.number(),
+  endsAt: z.number(),
+  channelId: z.string(),
+  messageId: z.string().optional(),
+  status: z.enum(["open", "ended", "cancelled"]),
+  entries: z.record(giveawayEntrySchema).default({}),
+  won: z.array(giveawayWinnerSchema).default([]),
+  endedAt: z.number().optional(),
+});
+
+export type GiveawayRecord = z.infer<typeof giveawaySchema>;
+export type GiveawayWinnerRecord = z.infer<typeof giveawayWinnerSchema>;
+
 const stateSchema = z.object({
   version: z.literal(1),
   profile: z.string(),
@@ -168,6 +214,10 @@ const stateSchema = z.object({
   boosterInfo: z.object({ channelId: z.string(), messageId: z.string(), text: z.string() }).optional(),
   /** Patch notes drafts from deployments, by release id. */
   patchNotes: z.record(patchNotesSchema).default({}),
+  /** Giveaways by id; ended ones are kept a while for rerolls. */
+  giveaways: z.record(giveawaySchema).default({}),
+  /** Calendar occurrences (keys) and member milestones that already got their giveaway. */
+  giveawayAuto: z.object({ holidays: z.array(z.string()).default([]), milestone: z.number().int().optional() }).default({ holidays: [] }),
 });
 
 export type BotState = z.infer<typeof stateSchema>;
@@ -188,7 +238,7 @@ export class StateStore {
 
   private load(): BotState {
     if (!existsSync(this.file)) {
-      return { version: 1, profile: this.profile, channels: {}, roles: {}, linkedMembers: {}, legendaryEncounters: {}, legendarySets: {}, calendarEvents: {}, reportPosts: {}, boosters: {}, patchNotes: {} };
+      return { version: 1, profile: this.profile, channels: {}, roles: {}, linkedMembers: {}, legendaryEncounters: {}, legendarySets: {}, calendarEvents: {}, reportPosts: {}, boosters: {}, patchNotes: {}, giveaways: {}, giveawayAuto: { holidays: [] } };
     }
     const parsed = stateSchema.parse(JSON.parse(readFileSync(this.file, "utf8")));
     if (parsed.profile !== this.profile) {

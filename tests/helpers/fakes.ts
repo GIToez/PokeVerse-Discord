@@ -491,6 +491,12 @@ export class FakeGuild implements GuildPort {
     return { count: this.boostCount, level: this.boostLevel };
   }
 
+  memberTotal = 50;
+
+  async memberCount(): Promise<number> {
+    return this.memberTotal;
+  }
+
   /** Scheduled events by id. */
   readonly scheduledEvents = new Map<string, ScheduledEventSpec & { status: ScheduledEventStatus }>();
   readonly eventCalls: string[] = [];

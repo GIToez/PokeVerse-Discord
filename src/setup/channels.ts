@@ -31,7 +31,7 @@ export interface ChannelDefinition {
   type?: "text" | "forum";
   tags?: ForumTagSpec[];
   /** The config switch the channel belongs to; without one it is always set up. */
-  feature?: "activity" | "bugReports" | "playerReports" | "boosterRewards" | "staffRooms" | "patchNotes";
+  feature?: "activity" | "bugReports" | "playerReports" | "boosterRewards" | "staffRooms" | "patchNotes" | "giveaways";
 }
 
 const POST: PermissionName[] = ["ViewChannel", "SendMessages", "EmbedLinks", "ReadMessageHistory"];
@@ -133,6 +133,17 @@ export const CHANNEL_DEFINITIONS: readonly ChannelDefinition[] = [
     required: POST,
     group: "main",
     feature: "boosterRewards",
+  },
+  {
+    purpose: "giveaways",
+    name: "giveaways",
+    topic: "Giveaways of Verse Orbs and items for linked trainers. Link your account with /link, then press Enter on a giveaway. " +
+      "Items go to your main character's PC inbox; use /claim for prizes that wait for you.",
+    readOnly: true,
+    everyoneAllow: ["AddReactions", "ReadMessageHistory"],
+    required: POST,
+    group: "main",
+    feature: "giveaways",
   },
   {
     purpose: "bugReports",

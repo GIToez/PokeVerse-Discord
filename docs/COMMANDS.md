@@ -60,6 +60,23 @@ a build without account linking, the commands say so and change nothing. See
 | `/pings` | Only with ping roles on (`PING_ROLES_ENABLED=true`, default; works without account linking too). A private panel with an on/off button for each ping role: Event Pings, Tournament Pings, Shiny Pings, Legendary Pings, News Pings, Server Pings. The buttons only work for you. |
 | `/booster` | Only with `BOOSTER_REWARDS_ENABLED=true`. Your current boost streak, the weeks paid, Soul Coins received, when the next week is due and the server's boosts and level. Also picks up a boost the bot has not seen yet. |
 
+| `/claim [character]` | Only with `GIVEAWAYS_ENABLED=true`. Without a character: the giveaway item prizes waiting for you. With one (autocomplete lists your characters): sends them to that character's PC inbox. In game, `!claim` sends them to the character that types it. |
+
+### `/giveaway` (admins)
+
+Visible to members with **Manage Server** by default; only bot admins can use it. Replies are private.
+
+| Subcommand | What it does |
+| --- | --- |
+| `start title prize [winners] [duration] [min_level] [min_days] [ping]` | Posts a giveaway in `#giveaways` with an **Enter** button. Winners (default 1) are drawn when it ends (`duration` like `30m`, `12h`, `3d`; default 24h). The prize is `25 orbs` (Verse Orbs) or `3 rare candy` (count and item name); the game checks it. `min_level` and `min_days` replace the game's defaults (`discordBridgeGiveawayMinLevel`, `...MinDays`). `ping` (default `GIVEAWAY_PING`) pings the Verified Trainer role. |
+| `drop ...` | The same options; the button is **Claim** and the first `winners` eligible members win at once. |
+| `end id` | Ends a giveaway now; a timed one draws its winners. |
+| `reroll id [count]` | Draws more winners (default 1) for an ended giveaway, from the entries that did not win. |
+| `cancel id` | Stops an open giveaway without a draw (prizes already won in a drop stay won). |
+| `list` | The giveaways of the last 30 days with their ids, entries and state. |
+
+The `id` option autocompletes. See [Giveaways](DISCORD_CONFIGURATION.md#giveaways) for the rules.
+
 ### `/pokeverse` (admins)
 
 Visible to members with **Manage Server** by default; see

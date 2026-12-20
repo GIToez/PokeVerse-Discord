@@ -5,7 +5,7 @@ import type { CatchMode } from "../utils/stateStore.js";
 import type { LogFormat, LogLevel } from "../utils/logger.js";
 import type { PingKind } from "../services/pings/pingRoles.js";
 import { readEnvFile } from "./envFile.js";
-import { envSchema, PROFILES, SPAWN_SOURCES, type ACTIVITY_IP_MODES, type Profile } from "./schema.js";
+import { envSchema, PROFILES, SPAWN_SOURCES, type ACTIVITY_IP_MODES, type PrizeSpec, type Profile } from "./schema.js";
 
 export interface BotConfig {
   profile: Profile;
@@ -91,6 +91,16 @@ export interface BotConfig {
     reminders: boolean;
     /** Ping the booster on their reward and reminder posts. */
     mention: boolean;
+  };
+  giveaways: {
+    /** Needs account linking. */
+    enabled: boolean;
+    boosterEntries: number;
+    itemDelivery: "main" | "hold";
+    ping: boolean;
+    /** Automatic giveaways; undefined when off. */
+    holiday: { prize: PrizeSpec; winners: number; hours: number } | undefined;
+    milestone: { every: number; prize: PrizeSpec; winners: number; hours: number } | undefined;
   };
   linking: {
     enabled: boolean;
@@ -311,6 +321,18 @@ export function loadConfig(options: LoadOptions): BotConfig {
       enabled: raw.BOOSTER_REWARDS_ENABLED && raw.LINKING_ENABLED,
       reminders: raw.BOOSTER_REMINDERS,
       mention: raw.BOOSTER_MENTION,
+    },
+    giveaways: {
+      enabled: raw.GIVEAWAYS_ENABLED && raw.LINKING_ENABLED,
+      boosterEntries: raw.GIVEAWAY_BOOSTER_ENTRIES,
+      itemDelivery: raw.GIVEAWAY_ITEM_DELIVERY,
+      ping: raw.GIVEAWAY_PING,
+      holiday: raw.GIVEAWAY_HOLIDAY_PRIZE
+        ? { prize: raw.GIVEAWAY_HOLIDAY_PRIZE, winners: raw.GIVEAWAY_HOLIDAY_WINNERS, hours: raw.GIVEAWAY_HOLIDAY_HOURS }
+        : undefined,
+      milestone: raw.GIVEAWAY_MILESTONE_PRIZE && raw.GIVEAWAY_MILESTONE_EVERY > 0
+        ? { every: raw.GIVEAWAY_MILESTONE_EVERY, prize: raw.GIVEAWAY_MILESTONE_PRIZE, winners: raw.GIVEAWAY_MILESTONE_WINNERS, hours: raw.GIVEAWAY_MILESTONE_HOURS }
+        : undefined,
     },
     linking: {
       enabled: raw.LINKING_ENABLED,

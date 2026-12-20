@@ -6,6 +6,7 @@ import {
   createAnnouncementApi,
   createBoosterApi,
   createGameApi,
+  createGiveawayApi,
   createLinkApi,
   createReportApi,
   createStaffChatApi,
@@ -23,6 +24,8 @@ import { Announcer } from "../services/announcements/announcer.js";
 import { BoosterRewards } from "../services/boosters/boosterRewards.js";
 import { CalendarSync } from "../services/calendar/calendarSync.js";
 import { CatchAnnouncer } from "../services/catches/catchAnnouncer.js";
+import { Giveaways } from "../services/giveaways/giveaways.js";
+import { GiveawayCommands } from "../commands/giveawayCommands.js";
 import { ChatRelay } from "../services/chat/chatRelay.js";
 import { StaffChatRelay } from "../services/chat/staffChatRelay.js";
 import { PatchNotes } from "../services/patchNotes/patchNotes.js";
@@ -79,6 +82,7 @@ export class GameIntegration {
   readonly boosters: BoosterRewards | undefined;
   readonly pings: PingRoles;
   readonly patchNotes: PatchNotes;
+  readonly giveaways: Giveaways | undefined;
   private readonly queues: Record<string, DeliveryQueue>;
   private resyncTimer: NodeJS.Timeout | undefined;
   private rolesTimer: NodeJS.Timeout | undefined;
@@ -220,6 +224,7 @@ export class GameIntegration {
       calendar: config.announcements.calendar,
       staffRooms: config.linking.staffRooms,
       patchNotes: config.patchNotes.enabled,
+      giveaways: config.giveaways.enabled,
       pingRoles: config.pings.roles.map(({ kind, name }) => ({ key: `ping:${kind}` as const, name })),
     });
     this.staffChat = new StaffChatRelay({
@@ -303,6 +308,19 @@ export class GameIntegration {
       pingRoles: this.pings,
       now: options.now,
     });
+    this.giveaways = config.giveaways.enabled
+      ? new Giveaways({
+          config: config.giveaways,
+          api: createGiveawayApi(this.bridge),
+          guild: options.guild,
+          channels,
+          store,
+          logger: logger.child({ component: "giveaways" }),
+          metrics,
+          onEnded: (giveaway) => this.activity?.handleGiveaway(giveaway),
+          now: options.now,
+        })
+      : undefined;
     this.commands = new CommandRouter({
       config,
       game: this.game,
@@ -323,6 +341,9 @@ export class GameIntegration {
       activity: this.activity,
       boosters: this.boosters,
       patchNotes: this.patchNotes,
+      giveaways: this.giveaways
+        ? new GiveawayCommands({ giveaways: this.giveaways, ping: config.giveaways.ping, logger: logger.child({ component: "giveaways" }), metrics })
+        : undefined,
       pings: this.pings.enabled
         ? new PingCommands({ pings: this.pings, guild: options.guild, logger: logger.child({ component: "pings" }), metrics })
         : undefined,
@@ -358,6 +379,7 @@ export class GameIntegration {
     this.boosters?.start();
     this.calendar.start();
     this.patchNotes.start();
+    this.giveaways?.start();
     this.rolesInterval = setInterval(() => this.syncRoles(), 15 * 60_000);
     this.rolesInterval.unref();
   }
@@ -377,6 +399,7 @@ export class GameIntegration {
     clearInterval(this.rolesInterval);
     this.calendar.stop();
     this.patchNotes.stop();
+    this.giveaways?.stop();
     this.activity?.stop();
     this.linking?.stop();
     this.boosters?.stop();
@@ -417,6 +440,7 @@ export class GameIntegration {
           break;
         case "announcement":
           this.announcer.handleAnnouncement({ ...envelope, event });
+          this.giveaways?.onAnnouncement(event);
           break;
         case "broadcast":
           this.announcer.handleBroadcast({ ...envelope, event });

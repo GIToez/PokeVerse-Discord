@@ -1,4 +1,5 @@
 import type { BoosterReward } from "../boosters/boosterRewards.js";
+import type { GiveawayRecord } from "../../utils/stateStore.js";
 import type { APIEmbed } from "discord.js";
 import type { ChannelDirectory, ChannelSink, GuildPort } from "../../bot/ports.js";
 import type { ConnectedInfo } from "../../integrations/pokeverse/bridgeClient.js";
@@ -259,6 +260,27 @@ export class ActivityLog {
           { name: reward.weeks.length === 1 ? "Week" : "Weeks", value: reward.weeks.join(", "), inline: true },
           { name: "Soul Coins", value: `${reward.total} (${parts.join(", ")})`, inline: true },
           { name: "Boosting", value: `${reward.streakDays} days, ${reward.streakTotal} Soul Coins this streak`, inline: true },
+        ],
+        footer: { text: this.footer() },
+      }],
+    });
+  }
+
+  /** A giveaway ended or was rerolled: who won what, for staff. */
+  handleGiveaway(giveaway: GiveawayRecord): void {
+    this.options.metrics.increment("activity.giveaway");
+    const winners = giveaway.won.length === 0
+      ? "nobody"
+      : giveaway.won.map((winner) => `<@${winner.userId}> ${winner.status}${winner.character ? ` (${plain(winner.character)})` : ""}`).join("\n");
+    this.post(undefined, "giveaway", {
+      embeds: [{
+        title: "Giveaway ended",
+        color: COLORS.info,
+        fields: [
+          { name: "Giveaway", value: `${plain(giveaway.title)} (\`${giveaway.id}\`, ${giveaway.source})`, inline: true },
+          { name: "Prize", value: plain(giveaway.prize.text), inline: true },
+          { name: "Entries", value: String(Object.keys(giveaway.entries).length), inline: true },
+          { name: `Winners (${giveaway.won.length}/${giveaway.winners})`, value: winners.slice(0, 1024) },
         ],
         footer: { text: this.footer() },
       }],

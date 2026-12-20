@@ -3,6 +3,7 @@ import {
   InteractionContextType,
   PermissionFlagsBits,
   SlashCommandBuilder,
+  type SlashCommandSubcommandBuilder,
   type RESTPostAPIChatInputApplicationCommandsJSONBody,
 } from "discord.js";
 import { ANNOUNCEMENT_CATEGORIES } from "../services/announcements/announcer.js";
@@ -20,6 +21,7 @@ export interface CommandDefinitionOptions {
   linking: boolean;
   boosters?: boolean;
   pings?: boolean;
+  giveaways?: boolean;
 }
 
 interface Definition {
@@ -41,6 +43,42 @@ function linkingCommands(): Definition[] {
         option.setName("character").setDescription("One of your characters").setRequired(true).setMaxLength(30).setAutocomplete(true),
       ),
     guildOnly(new SlashCommandBuilder().setName("sync").setDescription("Update your roles and nickname from your linked account")),
+  ];
+}
+
+function giveawayCommands(): Definition[] {
+  const details = (sub: SlashCommandSubcommandBuilder, what: string) =>
+    sub
+      .addStringOption((option) => option.setName("title").setDescription("What the giveaway is for, e.g. Weekend giveaway").setRequired(true).setMaxLength(100))
+      .addStringOption((option) =>
+        option.setName("prize").setDescription("\"25 orbs\" (Verse Orbs) or \"3 rare candy\" (count and item name)").setRequired(true).setMaxLength(70))
+      .addIntegerOption((option) => option.setName("winners").setDescription(`How many ${what} (default 1)`).setMinValue(1).setMaxValue(50))
+      .addStringOption((option) => option.setName("duration").setDescription("How long it runs: 30m, 12h, 3d (default 24h)").setMaxLength(12))
+      .addIntegerOption((option) => option.setName("min_level").setDescription("Lowest character level to enter (default: the game's)").setMinValue(0).setMaxValue(1000))
+      .addIntegerOption((option) => option.setName("min_days").setDescription("Fewest days played to enter (default: the game's)").setMinValue(0).setMaxValue(3650))
+      .addBooleanOption((option) => option.setName("ping").setDescription("Ping the Verified Trainer role"));
+  const id = (sub: SlashCommandSubcommandBuilder) =>
+    sub.addStringOption((option) => option.setName("id").setDescription("The giveaway").setRequired(true).setMaxLength(64).setAutocomplete(true));
+  return [
+    new SlashCommandBuilder()
+      .setName("giveaway")
+      .setDescription("Run giveaways for linked trainers")
+      .setContexts(InteractionContextType.Guild)
+      .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+      .addSubcommand((sub) => details(sub.setName("start").setDescription("Start a giveaway: members press Enter, winners are drawn at the end"), "winners"))
+      .addSubcommand((sub) => details(sub.setName("drop").setDescription("Start a drop: the first members to press Claim win"), "prizes"))
+      .addSubcommand((sub) => id(sub.setName("end").setDescription("End a giveaway now (draws the winners)")))
+      .addSubcommand((sub) =>
+        id(sub.setName("reroll").setDescription("Draw more winners for an ended giveaway"))
+          .addIntegerOption((option) => option.setName("count").setDescription("How many (default 1)").setMinValue(1).setMaxValue(50)))
+      .addSubcommand((sub) => id(sub.setName("cancel").setDescription("Stop a giveaway without a draw")))
+      .addSubcommand((sub) => sub.setName("list").setDescription("Show the giveaways")),
+    new SlashCommandBuilder()
+      .setName("claim")
+      .setDescription("Pick up giveaway prizes that wait for you")
+      .setContexts(InteractionContextType.Guild)
+      .addStringOption((option) =>
+        option.setName("character").setDescription("The character that gets them (leave empty to see what's waiting)").setMaxLength(30).setAutocomplete(true)),
   ];
 }
 
@@ -146,6 +184,9 @@ export function buildCommandDefinitions(options: CommandDefinitionOptions = { li
         .setDescription("Turn ping notifications (events, shinies, legendaries, news) on or off")
         .setContexts(InteractionContextType.Guild),
     );
+  }
+  if (options.giveaways) {
+    commands.push(...giveawayCommands());
   }
   return commands.map((command) => command.toJSON());
 }

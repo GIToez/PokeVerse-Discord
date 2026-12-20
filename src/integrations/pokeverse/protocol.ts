@@ -644,3 +644,65 @@ export const calendarRangeResultSchema = z.object({
   ),
 });
 export type CalendarRangeResult = z.infer<typeof calendarRangeResultSchema>;
+
+/** Discord giveaways (game: 110-discordGiveaways.lua). */
+export const giveawayRulesResultSchema = z.object({
+  minLevel: z.number().int().min(0),
+  minDays: z.number().int().min(0),
+  maxOrbs: z.number().int().min(0),
+  maxItems: z.number().int().min(0),
+  currency: z.string().default("Verse Orbs"),
+});
+export type GiveawayRules = z.infer<typeof giveawayRulesResultSchema>;
+
+export const GIVEAWAY_PRIZE_KINDS = ["orbs", "item"] as const;
+export type GiveawayPrizeKind = (typeof GIVEAWAY_PRIZE_KINDS)[number];
+
+/** A prize as the game checked and named it. */
+export const giveawayPrizeResultSchema = z.object({
+  kind: z.enum(GIVEAWAY_PRIZE_KINDS),
+  amount: z.number().int().min(1),
+  itemId: z.number().int().min(0).default(0),
+  name: z.string(),
+  text: z.string().max(200),
+});
+export type GiveawayPrizeResult = z.infer<typeof giveawayPrizeResultSchema>;
+
+/** Why a member may not enter (game side). */
+export const GIVEAWAY_REASONS = ["not_linked", "linked_late", "staff", "level", "days"] as const;
+
+export const giveawayCheckResultSchema = z.object({
+  eligible: z.boolean(),
+  reason: z.string().optional(),
+  level: z.number().int().optional(),
+  days: z.number().int().optional(),
+  /** Short keys for the game account and the IP it last played from (never the address). */
+  accountKey: z.string().max(64).optional(),
+  ipKey: z.string().max(64).optional(),
+  linkedAt: z.number().optional(),
+});
+export type GiveawayCheckResult = z.infer<typeof giveawayCheckResultSchema>;
+
+export const GIVEAWAY_AWARD_STATUSES = ["paid", "delivered", "pending"] as const;
+
+export const giveawayAwardResultSchema = z.object({
+  /** False: this winner was already awarded; the stored prize is returned. */
+  awarded: z.boolean(),
+  status: z.enum(GIVEAWAY_AWARD_STATUSES),
+  /** The character an item prize went to. */
+  character: z.string().optional(),
+  text: z.string(),
+});
+export type GiveawayAwardResult = z.infer<typeof giveawayAwardResultSchema>;
+
+export const giveawayPendingResultSchema = z.object({
+  prizes: z.array(z.object({ id: z.number(), giveawayId: z.string(), title: z.string(), text: z.string() })),
+});
+export type GiveawayPendingResult = z.infer<typeof giveawayPendingResultSchema>;
+
+export const giveawayClaimResultSchema = z.object({
+  character: z.string(),
+  delivered: z.array(z.string()),
+  waiting: z.number().int().min(0),
+});
+export type GiveawayClaimResult = z.infer<typeof giveawayClaimResultSchema>;

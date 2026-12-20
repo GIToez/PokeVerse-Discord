@@ -270,6 +270,11 @@ server -> {"type":"response","requestId":"1","ok":true,"result":{...}}
 | `report.screenshot` | The report's screenshot, 12,000 base64 characters at a time |
 | `booster.rules` | Reward amounts, community bonus and level perks for the info post and `/booster` |
 | `booster.week` | Pays one completed boost week (`discordUserId`, `boostSince` in Unix seconds, `week`, `serverBoosts`); the game checks it is due, linked, not paid yet and not an old streak, and adds the community bonus on loyalty weeks |
+| `giveaway.rules` | The game's default entry rules (`minLevel`, `minDays`) and prize limits |
+| `giveaway.prize` | Checks and names a prize when a giveaway starts (`orbs` or an item by name) |
+| `giveaway.check` | Whether a member may enter (`linkedBefore`, `minLevel`, `minDays`): the reason when not, and keys for the game account and its IP address |
+| `giveaway.award` | Pays one winner, once per giveaway (`giveawayId`, `prize`, `title`, `deliver` `main` or `hold`) |
+| `giveaway.pending` / `giveaway.claim` | `/claim`: the item prizes waiting, and sending them to a character |
 | `boost.level` | The server boost level (`level` 0-3, `boosts`) for the game's server-wide perks (feature `boostPerks`) |
 
 The bot validates every message with zod schemas (`src/integrations/pokeverse/protocol.ts`)
@@ -287,6 +292,7 @@ The protocol version stays `1`; everything Phase 2 added is optional. The welcom
 | Phase 2, `accountLinking` off | Activity log works; account commands answer that linking is not available, as with a Phase 1 server. |
 | Phase 2, both on | Everything. |
 | No `boosterRewards` feature | Booster rewards are not paid; `/booster` and `/pokeverse status` say the game server does not support them. |
+| No `giveaway.*` requests | `/giveaway` answers that the game server needs an update; Enter and `/claim` say giveaways are not available. |
 | No `boostPerks` feature | The bot does not send the boost level; the info post still lists the planned perks. |
 | No `announcements` feature | Staff broadcasts come from `broadcast` events as before; no category posts or pings, no role list for the Admin window. |
 | `announcements` on | `announcement` events are posted by category and `broadcast` events are ignored (the game still sends them for older bots). |
