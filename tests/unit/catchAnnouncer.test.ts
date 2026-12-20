@@ -108,6 +108,8 @@ describe("catch announcements", () => {
     expect(embed.title).toBe("⭐ Gible caught!");
     expect(embed.author?.name).toBe("New catch · Pseudo-legendary");
     expect(embed.color).toBe(0x3b82f6);
+    const surfing = buildCatchEmbed({ ...RATTATA, species: "Surfing Pikachu", baseSpecies: "Surfing Pikachu", rare: true, reason: "named" }, 0);
+    expect(surfing.author?.name).toBe("New catch · Special Pokémon");
   });
 
   it("drops old catches queued while the bot was offline", () => {

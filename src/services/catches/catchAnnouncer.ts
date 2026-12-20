@@ -69,6 +69,7 @@ export function catchArtworkPlacement(event: CatchEvent): "image" | "thumbnail" 
 
 /** The game's reason for a rare catch, as a tag on the title. */
 const RARE_TAGS: Record<string, string> = {
+  named: "Special Pokémon",
   starter: "Starter",
   pseudo: "Pseudo-legendary",
   fossil: "Fossil",

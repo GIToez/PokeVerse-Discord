@@ -71,7 +71,7 @@ export const catchEventSchema = z.object({
   sex: z.number().nullish(),
   shiny: z.boolean(),
   legendary: z.boolean(),
-  /** A rare catch by the game's rules, and why: starter, pseudo, fossil, event, level (older games leave it out). */
+  /** A rare catch by the game's rules, and why: named, starter, pseudo, fossil, level (older games leave it out). */
   rare: z.boolean().optional(),
   reason: z.string().nullish(),
   extraPoints: z.number().nullish(),
