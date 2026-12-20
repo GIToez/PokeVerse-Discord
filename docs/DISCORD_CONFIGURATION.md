@@ -219,6 +219,32 @@ transferring the last boost clears the start date and the streak starts again. T
 total boost count and level are visible to the bot (no extra intent); they drive the
 community bonus and the server-wide perks.
 
+## Giveaways
+
+With `GIVEAWAYS_ENABLED=true` (and account linking), setup creates the read-only `#giveaways`
+channel (members can add reactions). Staff start giveaways with `/giveaway`; the bot also starts
+one when a holiday begins in the game calendar (`GIVEAWAY_HOLIDAY_PRIZE`) and one every
+`GIVEAWAY_MILESTONE_EVERY` Discord members (the bot remembers the count it first saw, so the
+first milestone is the next one up).
+
+- **Timed giveaways:** members press **Enter**. When it ends the bot draws the winners;
+  server boosters have `1 + GIVEAWAY_BOOSTER_ENTRIES` entries. Each drawn member is checked
+  again, and one game account and one IP address win once per giveaway.
+- **Drops:** the first eligible members to press **Claim** win at once.
+- **Who can enter** is decided by the game: a linked account, linked before the giveaway
+  started (so nobody links a fresh account to enter twice), no staff character, a character at
+  the minimum level and logins on enough different days (the game's config, or the giveaway's own
+  `min_level` / `min_days`). A member who can't enter is told why, privately.
+- **Prizes** are paid by the game once per giveaway and winner, so a draw that is retried after a
+  restart never pays twice. Verse Orbs go to the account at once. Items go to the winner's main
+  character's PC inbox, or (`GIVEAWAY_ITEM_DELIVERY=hold`) wait for `/claim` in Discord or
+  `!claim` in game.
+- The bot posts the winners in `#giveaways` with a ping, edits the giveaway post, and logs every
+  ended giveaway in the private `#player-activity`.
+
+Giveaways live in the bot's state file: a timed giveaway that ends while the bot or the game is
+offline is drawn as soon as both are back.
+
 ## Ping notifications
 
 Setup creates one role per `PING_ROLE_NAMES` entry (default **Event Pings**, **Tournament

@@ -133,6 +133,15 @@ New settings, all optional, with these defaults when they are not in `.env.produ
 | `BOOSTER_REWARDS_ENABLED` | `true` | Soul Coin rewards for server boosters in `#booster-rewards` (needs `LINKING_ENABLED`) |
 | `BOOSTER_REMINDERS` | `true` | Remind an unlinked booster once to link their account |
 | `BOOSTER_MENTION` | `true` | Ping the booster on their reward post |
+| `GIVEAWAYS_ENABLED` | `true` | Giveaways in `#giveaways`, `/giveaway`, `/claim` (needs `LINKING_ENABLED` and a game server with the `giveaway.*` requests) |
+| `GIVEAWAY_BOOSTER_ENTRIES` | `1` | Extra draw entries for server boosters (0 for none) |
+| `GIVEAWAY_ITEM_DELIVERY` | `main` | Item prizes go to the winner's main character (`main`) or wait for `/claim` (`hold`) |
+| `GIVEAWAY_PING` | `true` | New giveaways ping the Verified Trainer role (staff can choose per giveaway) |
+| `GIVEAWAY_HOLIDAY_PRIZE` | `25 orbs` | A giveaway when a holiday starts in the game calendar (`<count> orbs`, `<count> <item>`, or `none`) |
+| `GIVEAWAY_HOLIDAY_WINNERS` / `_HOURS` | `3` / `48` | Its winners and how long it runs |
+| `GIVEAWAY_MILESTONE_EVERY` | `100` | A giveaway every this many Discord members (0: never) |
+| `GIVEAWAY_MILESTONE_PRIZE` | `50 orbs` | Its prize (or `none`) |
+| `GIVEAWAY_MILESTONE_WINNERS` / `_HOURS` | `5` / `48` | Its winners and how long it runs |
 | `DISCORD_MEMBERS_INTENT` | `false` | Instant role restore on rejoin; needs Server Members Intent in the Developer Portal |
 
 Steps for an existing production install:

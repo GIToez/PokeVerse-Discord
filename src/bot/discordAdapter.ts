@@ -533,6 +533,12 @@ export class DiscordGuildPort implements GuildPort {
     return { count: this.guild.premiumSubscriptionCount ?? 0, level: this.guild.premiumTier };
   }
 
+  async memberCount(): Promise<number> {
+    // Without the members intent guild.memberCount is only set at login; Discord's approximate count is fresh.
+    const fresh = await this.guild.client.guilds.fetch({ guild: this.guild.id, withCounts: true, force: true }).catch(() => undefined);
+    return fresh?.approximateMemberCount ?? fresh?.memberCount ?? this.guild.memberCount;
+  }
+
   async createScheduledEvent(spec: ScheduledEventSpec, reason: string): Promise<string> {
     const event = await this.guild.scheduledEvents.create({
       name: spec.name.slice(0, 100),

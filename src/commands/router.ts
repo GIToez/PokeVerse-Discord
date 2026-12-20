@@ -20,6 +20,7 @@ import type { LinkService } from "../services/linking/linkService.js";
 import { LINK_COMMANDS, type LinkCommands } from "./linkCommands.js";
 import { PING_COMMAND, type PingCommands } from "./pingCommands.js";
 import { PATCH_NOTES_BUTTON, type PatchNotes } from "../services/patchNotes/patchNotes.js";
+import { CLAIM_COMMAND, GIVEAWAY_BUTTON, GIVEAWAY_COMMAND, type GiveawayCommands } from "./giveawayCommands.js";
 
 export interface CommandUser {
   id: string;
@@ -78,11 +79,13 @@ export interface CommandRouterOptions {
   pings?: PingCommands | undefined;
   /** Post and Discard on patch notes in #patch-notes-review. */
   patchNotes?: PatchNotes | undefined;
+  /** /giveaway, /claim and the giveaway buttons (absent when giveaways are off). */
+  giveaways?: GiveawayCommands | undefined;
 }
 
 /** Commands whose replies are always private. */
 export function isPrivateCommand(commandName: string): boolean {
-  return commandName === "pokeverse" || commandName === "booster" || commandName === PING_COMMAND || (LINK_COMMANDS as readonly string[]).includes(commandName);
+  return commandName === "pokeverse" || commandName === "booster" || commandName === GIVEAWAY_COMMAND || commandName === CLAIM_COMMAND || commandName === PING_COMMAND || (LINK_COMMANDS as readonly string[]).includes(commandName);
 }
 
 /** A free GeoIP database is refreshed monthly; older than this, the refresh stopped working. */
@@ -130,6 +133,17 @@ export class CommandRouter {
           return await this.admin(input);
         case "booster":
           return await this.booster(input);
+        case GIVEAWAY_COMMAND:
+          if (!this.options.giveaways) {
+            return reply("Giveaways are not enabled on this server.");
+          }
+          if (!this.isAdmin(input.user)) {
+            this.options.logger.warn("Giveaway command denied", { user: input.user.id, subcommand: input.subcommand });
+            return reply("You are not allowed to use this command.");
+          }
+          return await this.options.giveaways.handleAdmin(input);
+        case CLAIM_COMMAND:
+          return this.options.giveaways ? await this.options.giveaways.handleClaim(input) : reply("Giveaways are not enabled on this server.");
         case PING_COMMAND:
           return this.options.pings ? await this.options.pings.handle(input.user.id) : reply("Ping notifications are not enabled on this server.");
         default:
@@ -170,6 +184,9 @@ export class CommandRouter {
       if (input.customId.startsWith("unlink:") && this.options.linking) {
         return await this.options.linking.commands.handleComponent(input);
       }
+      if (input.customId.startsWith(`${GIVEAWAY_BUTTON}:`) && this.options.giveaways) {
+        return await this.options.giveaways.handleComponent(input);
+      }
       if (input.customId.startsWith("pings:") && this.options.pings) {
         return await this.options.pings.handleComponent(input);
       }
@@ -197,7 +214,10 @@ export class CommandRouter {
   }
 
   async autocomplete(commandName: string, optionName: string, value: string, userId = ""): Promise<Array<{ name: string; value: string }>> {
-    if (commandName === "main" && optionName === "character" && this.options.linking) {
+    if (commandName === GIVEAWAY_COMMAND && optionName === "id" && this.options.giveaways) {
+      return this.options.giveaways.autocompleteId(value);
+    }
+    if ((commandName === "main" || commandName === CLAIM_COMMAND) && optionName === "character" && this.options.linking) {
       try {
         return await this.options.linking.commands.autocompleteMain(userId, value);
       } catch {

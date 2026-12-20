@@ -63,6 +63,43 @@ const list = z
 
 const snowflakeList = list.pipe(z.array(snowflake));
 
+/** A prize written as "<count> orbs" or "<count> <item name>" ("5x rare candy" too); "none" (or empty) for none. */
+export interface PrizeSpec {
+  kind: "orbs" | "item";
+  amount: number;
+  item?: string;
+}
+
+export function parsePrizeSpec(text: string): PrizeSpec | undefined {
+  const match = /^(\d{1,4})\s*x?\s+(.{1,60})$/i.exec(text.trim());
+  if (!match) {
+    return undefined;
+  }
+  const amount = Number(match[1]);
+  const what = match[2]!.trim();
+  if (amount < 1) {
+    return undefined;
+  }
+  return /^(verse\s+)?orbs?$/i.test(what) ? { kind: "orbs", amount } : { kind: "item", amount, item: what };
+}
+
+const prizeSpec = (fallback: string) =>
+  z
+    .string()
+    .optional()
+    .transform((value, ctx): PrizeSpec | undefined => {
+      const text = value === undefined ? fallback : value.trim();
+      if (text === "" || text.toLowerCase() === "none") {
+        return undefined;
+      }
+      const prize = parsePrizeSpec(text);
+      if (!prize) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: `expected "<count> orbs", "<count> <item name>" or none, got "${text}"` });
+        return z.NEVER;
+      }
+      return prize;
+    });
+
 const optionalString = z
   .string()
   .optional()
@@ -200,6 +237,24 @@ export const envSchema = z.object({
   BOOSTER_REWARDS_ENABLED: bool(true),
   BOOSTER_REMINDERS: bool(true),
   BOOSTER_MENTION: bool(true),
+
+  /** Giveaways for linked members (#giveaways, /giveaway, /claim); needs account linking. */
+  GIVEAWAYS_ENABLED: bool(true),
+  /** Extra draw entries for server boosters. */
+  GIVEAWAY_BOOSTER_ENTRIES: int(1, 0, 10),
+  /** Item prizes go to the winner's main character (main) or wait for /claim (hold). */
+  GIVEAWAY_ITEM_DELIVERY: z.enum(["main", "hold"]).default("main"),
+  /** New giveaways ping the Verified Trainer role (staff can turn it off per giveaway). */
+  GIVEAWAY_PING: bool(true),
+  /** A giveaway when a holiday starts in the game calendar: "<count> orbs" or "<count> <item name>", "none" for none. */
+  GIVEAWAY_HOLIDAY_PRIZE: prizeSpec("25 orbs"),
+  GIVEAWAY_HOLIDAY_WINNERS: int(3, 1, 50),
+  GIVEAWAY_HOLIDAY_HOURS: int(48, 1, 720),
+  /** A giveaway every this many Discord members (0: never). */
+  GIVEAWAY_MILESTONE_EVERY: int(100, 0, 1_000_000),
+  GIVEAWAY_MILESTONE_PRIZE: prizeSpec("50 orbs"),
+  GIVEAWAY_MILESTONE_WINNERS: int(5, 1, 50),
+  GIVEAWAY_MILESTONE_HOURS: int(48, 1, 720),
 
   LINKING_ENABLED: bool(true),
   VERIFIED_ROLE_NAME: z.string().trim().min(1).max(100).default("Verified Trainer"),
