@@ -98,6 +98,18 @@ describe("catch announcements", () => {
     expect(announcer.handle(envelope({ ...RATTATA, shiny: true }))).toBe("mode_off");
   });
 
+  it("posts the game's rare catches in rare_only, with their reason as a tag", () => {
+    const { announcer, setMode } = setup("rare_only");
+    const gible: CatchEvent = { ...RATTATA, species: "Gible", baseSpecies: "Gible", rare: true, reason: "pseudo" };
+    expect(announcer.handle(envelope(gible))).toBe("announce");
+    setMode("shiny_legendary_only");
+    expect(announcer.handle(envelope({ ...gible, level: 6 }))).toBe("filtered");
+    const embed = buildCatchEmbed(gible, 0);
+    expect(embed.title).toBe("⭐ Gible caught!");
+    expect(embed.author?.name).toBe("New catch · Pseudo-legendary");
+    expect(embed.color).toBe(0x3b82f6);
+  });
+
   it("drops old catches queued while the bot was offline", () => {
     const { announcer } = setup();
     expect(announcer.handle(envelope(RATTATA, { time: Math.floor(Date.now() / 1000) - 3600 }))).toBe("stale");

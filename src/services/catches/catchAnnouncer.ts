@@ -29,6 +29,7 @@ export function isRareCatch(event: CatchEvent, rareSpecies: Set<string>): boolea
   return (
     event.shiny ||
     event.legendary ||
+    event.rare === true ||
     rareSpecies.has(event.species.toLowerCase()) ||
     rareSpecies.has(event.baseSpecies.toLowerCase())
   );
@@ -66,13 +67,23 @@ export function catchArtworkPlacement(event: CatchEvent): "image" | "thumbnail" 
   return event.shiny || event.legendary ? "image" : "thumbnail";
 }
 
+/** The game's reason for a rare catch, as a tag on the title. */
+const RARE_TAGS: Record<string, string> = {
+  starter: "Starter",
+  pseudo: "Pseudo-legendary",
+  fossil: "Fossil",
+  event: "Event",
+  level: "High level",
+};
+
 export function buildCatchEmbed(event: CatchEvent, time: number): APIEmbed {
   const name = pokemonDisplayName(event.species, event.extraPoints);
   const tags = [
     event.legendary ? "Legendary" : undefined,
     event.shiny && !/^shiny\b/i.test(event.species) ? "Shiny" : undefined,
   ].filter(Boolean);
-  const icon = event.legendary ? "👑 " : event.shiny ? "✨ " : "";
+  const rareTag = !event.legendary && !event.shiny && event.reason ? RARE_TAGS[event.reason] : undefined;
+  const icon = event.legendary ? "👑 " : event.shiny ? "✨ " : rareTag ? "⭐ " : "";
   const ball = event.ball ? plain(capitalizeWords(event.ball)) : undefined;
   const fields: NonNullable<APIEmbed["fields"]> = [
     { name: "Trainer", value: plain(event.trainer), inline: true },
@@ -86,10 +97,10 @@ export function buildCatchEmbed(event: CatchEvent, time: number): APIEmbed {
     fields.push({ name: "Ball", value: ball, inline: true });
   }
   return {
-    author: { name: event.safari ? "Safari Zone catch" : "New catch" },
+    author: { name: [event.safari ? "Safari Zone catch" : "New catch", rareTag].filter(Boolean).join(" · ") },
     title: `${icon}${tags.length > 0 ? `${tags.join(" ")} ` : ""}${name} caught!`,
     description: `**${plain(event.trainer)}** caught ${event.legendary || event.shiny ? "the" : /^[aeiou]/i.test(name) ? "an" : "a"} **${plain(name)}**${ball ? ` with ${withArticle(ballName(ball))}` : ""}!`,
-    color: event.legendary ? COLORS.legendary : event.shiny ? COLORS.shiny : COLORS.success,
+    color: event.legendary ? COLORS.legendary : event.shiny ? COLORS.shiny : rareTag ? COLORS.info : COLORS.success,
     fields,
     footer: event.dexNumber ? { text: `Pokédex #${padDex(event.dexNumber)}` } : undefined,
     timestamp: new Date(time * 1000).toISOString(),

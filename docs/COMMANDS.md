@@ -87,7 +87,7 @@ Visible to members with **Manage Server** by default; see
 | `setup` | Create missing channels (including the private `Admin Logs` / `#player-activity`) and the Verified Trainer / Ace Trainer / staff roles, adopt existing ones by name (never one with Administrator), report missing permissions and whether `#player-activity` is private. Never deletes channels or roles. On existing channels it only replaces an earlier default topic and adds missing permissions to the bot's own overwrite. |
 | `status` | Profile, bridge connection, catch mode, chat and spawn settings, activity log and linking state, queue sizes, channel/permission/privacy report, counters. |
 | `channel purpose:<feature> channel:<#channel>` | Use an existing text channel for a feature (stored in the state file). |
-| `catches mode:<mode>` | `all`, `rare_only` (shiny, legendary and `CATCH_RARE_SPECIES`), `shiny_legendary_only`, `off`. Stored in the state file and takes effect immediately. |
+| `catches mode:<mode>` | `all`, `rare_only` (shiny, legendary, the game's rare catches and `CATCH_RARE_SPECIES`), `shiny_legendary_only`, `off`. Stored in the state file and takes effect immediately. |
 | `announce category:<news|event|maintenance> text:<text> [title] [ping]` | Post an announcement in `#game-announcements` with your display name. Pings News Pings, Event Pings or Server Pings (maintenance); `ping:False` posts it quietly. |
 | `unlink user_id:<Discord user ID>` | Recovery: remove the link of a Discord user (for example someone who lost their Discord account), with their roles. Logged with the admin's ID. |
 

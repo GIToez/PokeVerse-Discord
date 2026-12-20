@@ -344,7 +344,10 @@ new requests, so the two can be upgraded in either order.
 
 Only confirmed catches (the ball was created). Failed throws produce no event at all. The
 embed shows trainer, Pokemon (with `+N` only when present), level, sex, ball, and the
-artwork. Shiny and legendary catches are highlighted. Modes: `all`, `rare_only`,
+artwork. Shiny and legendary catches are highlighted. The game only sends notable catches:
+shiny, legendary, or rare by its rules (`rare` with a `reason`: starters, pseudo-legendaries,
+fossils, event Pokemon such as Christmas Pikachu, and wild Pokemon at level 80 and up), which get
+a ⭐ and the reason as a tag. Modes: `all`, `rare_only` (everything the game sends),
 `shiny_legendary_only`, `off` (`/pokeverse catches`).
 
 ### Spawns
