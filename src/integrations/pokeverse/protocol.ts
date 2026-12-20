@@ -709,5 +709,55 @@ export const giveawayClaimResultSchema = z.object({
   character: z.string(),
   delivered: z.array(z.string()),
   waiting: z.number().int().min(0),
+  /** The character is offline: these arrive at its next login. */
+  atLogin: z.array(z.string()).optional(),
 });
 export type GiveawayClaimResult = z.infer<typeof giveawayClaimResultSchema>;
+
+/** Discord leaderboards (game: 111-discordLeaderboards.lua). */
+export const LEADERBOARD_BOARDS = ["trainers", "pokedex", "shiny", "duels", "tower", "week_catches", "week_shiny", "week_quests"] as const;
+export type LeaderboardBoard = (typeof LEADERBOARD_BOARDS)[number];
+
+const leaderboardEntrySchema = z.object({
+  rank: z.number().int(),
+  name: z.string(),
+  value: z.number().optional(),
+  extra: z.string().nullish(),
+  discordUserId: z.string().nullish(),
+  /** How far behind the place above (`you` only). */
+  gap: z.number().optional(),
+});
+export type LeaderboardEntry = z.infer<typeof leaderboardEntrySchema>;
+
+export const leaderboardResultSchema = z.object({
+  board: z.string(),
+  title: z.string(),
+  unit: z.string(),
+  entries: z.array(leaderboardEntrySchema),
+  total: z.number().int().default(0),
+  weekStart: z.number().optional(),
+  weekEnd: z.number().optional(),
+  /** Weekly boards: the prizes, a text per place. */
+  prizes: z.array(z.string()).optional(),
+  /** The asker's own place when they are linked (rank 0: not on the board). */
+  you: leaderboardEntrySchema.optional(),
+});
+export type LeaderboardResult = z.infer<typeof leaderboardResultSchema>;
+
+export const leaderboardPayoutSchema = z.object({
+  weekStart: z.number(),
+  weekEnd: z.number(),
+  boards: z.array(z.object({
+    board: z.string(),
+    title: z.string(),
+    unit: z.string(),
+    winners: z.array(z.object({
+      place: z.number().int(),
+      name: z.string(),
+      value: z.number(),
+      discordUserId: z.string(),
+      prizes: z.array(z.object({ text: z.string(), status: z.string(), character: z.string().nullish() })),
+    })),
+  })),
+});
+export type LeaderboardPayout = z.infer<typeof leaderboardPayoutSchema>;

@@ -92,6 +92,7 @@ export interface BotConfig {
     /** Ping the booster on their reward and reminder posts. */
     mention: boolean;
   };
+  leaderboards: { enabled: boolean; refreshMinutes: number; championRoleName: string };
   giveaways: {
     /** Needs account linking. */
     enabled: boolean;
@@ -321,6 +322,11 @@ export function loadConfig(options: LoadOptions): BotConfig {
       enabled: raw.BOOSTER_REWARDS_ENABLED && raw.LINKING_ENABLED,
       reminders: raw.BOOSTER_REMINDERS,
       mention: raw.BOOSTER_MENTION,
+    },
+    leaderboards: {
+      enabled: raw.LEADERBOARDS_ENABLED,
+      refreshMinutes: raw.LEADERBOARD_REFRESH_MINUTES,
+      championRoleName: raw.LEADERBOARD_CHAMPION_ROLE.trim(),
     },
     giveaways: {
       enabled: raw.GIVEAWAYS_ENABLED && raw.LINKING_ENABLED,

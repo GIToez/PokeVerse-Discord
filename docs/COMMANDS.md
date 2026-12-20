@@ -61,6 +61,7 @@ a build without account linking, the commands say so and change nothing. See
 | `/pings` | Only with ping roles on (`PING_ROLES_ENABLED=true`, default; works without account linking too). A private panel with an on/off button for each ping role: Event Pings, Tournament Pings, Shiny Pings, Legendary Pings, News Pings, Server Pings. The buttons only work for you. |
 | `/booster` | Only with `BOOSTER_REWARDS_ENABLED=true`. Your current boost streak, the weeks paid, Soul Coins received, when the next week is due and the server's boosts and level. Also picks up a boost the bot has not seen yet. |
 
+| `/leaderboard board:<board>` | Only with `LEADERBOARDS_ENABLED=true`. The board (Top Trainers, Pokédex, Shiny Hunters, Duelists, Battle Tower, or this week's Catches, Shinies, Quests) privately, with your own place: "You're #37 with 412 catches, 18 behind #36" (linked accounts). Shares the lookup limit. |
 | `/claim [character]` | Only with `GIVEAWAYS_ENABLED=true`. Without a character: the giveaway item prizes waiting for you. With one (autocomplete lists your characters): sends them to that character's PC inbox. In game, `!claim` sends them to the character that types it. |
 
 ### `/giveaway` (admins)

@@ -270,6 +270,8 @@ server -> {"type":"response","requestId":"1","ok":true,"result":{...}}
 | `report.screenshot` | The report's screenshot, 12,000 base64 characters at a time |
 | `booster.rules` | Reward amounts, community bonus and level perks for the info post and `/booster` |
 | `booster.week` | Pays one completed boost week (`discordUserId`, `boostSince` in Unix seconds, `week`, `serverBoosts`); the game checks it is due, linked, not paid yet and not an old streak, and adds the community bonus on loyalty weeks |
+| `leaderboard.get` | A board's top 10 for `#leaderboards`, and with `discordUserId` the asker's place for `/leaderboard` |
+| `leaderboard.payout` | The last finished week's winners, paid once (checked on every leaderboard update) |
 | `giveaway.rules` | The game's default entry rules (`minLevel`, `minDays`) and prize limits |
 | `giveaway.prize` | Checks and names a prize when a giveaway starts (`orbs` or an item by name) |
 | `giveaway.check` | Whether a member may enter (`linkedBefore`, `minLevel`, `minDays`): the reason when not, and keys for the game account and its IP address |

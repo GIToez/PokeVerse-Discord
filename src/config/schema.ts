@@ -238,6 +238,11 @@ export const envSchema = z.object({
   BOOSTER_REMINDERS: bool(true),
   BOOSTER_MENTION: bool(true),
 
+  /** #leaderboards and /leaderboard (the weekly prizes need giveaways on in the game). */
+  LEADERBOARDS_ENABLED: bool(true),
+  LEADERBOARD_REFRESH_MINUTES: int(30, 5, 1440),
+  /** The role the weekly boards' #1s get for the week ("" for none). */
+  LEADERBOARD_CHAMPION_ROLE: z.string().default("Weekly Champion"),
   /** Giveaways for linked members (#giveaways, /giveaway, /claim); needs account linking. */
   GIVEAWAYS_ENABLED: bool(true),
   /** Extra draw entries for server boosters. */

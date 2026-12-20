@@ -14,6 +14,8 @@ import {
   giveawayPendingResultSchema,
   giveawayPrizeResultSchema,
   giveawayRulesResultSchema,
+  leaderboardPayoutSchema,
+  leaderboardResultSchema,
   linkAccountResultSchema,
   linkCharactersResultSchema,
   linkListResultSchema,
@@ -39,6 +41,9 @@ import {
   type GiveawayPrizeKind,
   type GiveawayPrizeResult,
   type GiveawayRules,
+  type LeaderboardBoard,
+  type LeaderboardPayout,
+  type LeaderboardResult,
   type StaffRoom,
   type LinkAccountResult,
   type LinkCharactersResult,
@@ -248,5 +253,24 @@ export function createGiveawayApi(client: BridgeClient): GiveawayApi {
       client.request("giveaway.award", { giveawayId, discordUserId, prize: { ...prize }, title, deliver }, giveawayAwardResultSchema),
     pending: (discordUserId) => client.request("giveaway.pending", { discordUserId }, giveawayPendingResultSchema),
     claim: (discordUserId, character) => client.request("giveaway.claim", { discordUserId, character }, giveawayClaimResultSchema),
+  };
+}
+
+/** Discord leaderboards: the game ranks and pays the weekly prizes. */
+export interface LeaderboardApi {
+  readonly connected: boolean;
+  get(board: LeaderboardBoard, discordUserId?: string): Promise<LeaderboardResult>;
+  /** The last finished week's winners, paid the first time (repeat calls pay nothing new). */
+  payout(): Promise<LeaderboardPayout>;
+}
+
+export function createLeaderboardApi(client: BridgeClient): LeaderboardApi {
+  return {
+    get connected() {
+      return client.connected;
+    },
+    get: (board, discordUserId) =>
+      client.request("leaderboard.get", discordUserId ? { board, discordUserId } : { board }, leaderboardResultSchema),
+    payout: () => client.request("leaderboard.payout", {}, leaderboardPayoutSchema),
   };
 }

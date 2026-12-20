@@ -1,3 +1,5 @@
+import { LEADERBOARD_BOARDS } from "../integrations/pokeverse/protocol.js";
+import { BOARD_STYLES } from "../services/leaderboards/leaderboards.js";
 import {
   ChannelType,
   InteractionContextType,
@@ -22,6 +24,7 @@ export interface CommandDefinitionOptions {
   boosters?: boolean;
   pings?: boolean;
   giveaways?: boolean;
+  leaderboards?: boolean;
 }
 
 interface Definition {
@@ -187,6 +190,17 @@ export function buildCommandDefinitions(options: CommandDefinitionOptions = { li
   }
   if (options.giveaways) {
     commands.push(...giveawayCommands());
+  }
+  if (options.leaderboards) {
+    commands.push(
+      new SlashCommandBuilder()
+        .setName("leaderboard")
+        .setDescription("A PokeVerse leaderboard, with your own place")
+        .setContexts(InteractionContextType.Guild)
+        .addStringOption((option) =>
+          option.setName("board").setDescription("Which board").setRequired(true)
+            .addChoices(...LEADERBOARD_BOARDS.map((board) => ({ name: BOARD_STYLES[board].label, value: board })))),
+    );
   }
   return commands.map((command) => command.toJSON());
 }
