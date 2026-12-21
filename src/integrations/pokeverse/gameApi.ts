@@ -8,6 +8,7 @@ import {
   boosterWeekResultSchema,
   bridgeConfigResultSchema,
   chatSendResultSchema,
+  giveawayAnnounceResultSchema,
   giveawayAwardResultSchema,
   giveawayCheckResultSchema,
   giveawayClaimResultSchema,
@@ -34,6 +35,7 @@ import {
   type BoosterWeekResult,
   type BridgeConfigResult,
   type CalendarRangeResult,
+  type GiveawayAnnounceResult,
   type GiveawayAwardResult,
   type GiveawayCheckResult,
   type GiveawayClaimResult,
@@ -143,6 +145,20 @@ export interface GiveawayEntryRules {
   minDays?: number;
 }
 
+/** A giveaway as the in-game notices tell it (giveaway.announce). */
+export interface GiveawayNotice {
+  id: string;
+  title: string;
+  /** The prize as text: "1 Verse Orb". */
+  prize: string;
+  kind: "timed" | "drop";
+  /** Unix seconds. */
+  endsAt: number;
+  minLevel: number;
+}
+
+export type GiveawayNoticeEvent = "start" | "reminder" | "end" | "cancel";
+
 /** Discord giveaways: the game checks who may enter and pays the prizes (linked accounts only). */
 export interface GiveawayApi {
   readonly connected: boolean;
@@ -153,6 +169,10 @@ export interface GiveawayApi {
   award(giveawayId: string, discordUserId: string, prize: GiveawayPrizeSpec, title: string, deliver: "main" | "hold"): Promise<GiveawayAwardResult>;
   pending(discordUserId: string): Promise<GiveawayPendingResult>;
   claim(discordUserId: string, character: string): Promise<GiveawayClaimResult>;
+  /** Tells the trainers in the game (start, reminder, end with the winners' names, cancel). */
+  announce(event: GiveawayNoticeEvent, giveaway: GiveawayNotice): Promise<GiveawayAnnounceResult>;
+  /** The open giveaways, without a notice: the game tells trainers of them at login. */
+  syncNotices(open: GiveawayNotice[]): Promise<GiveawayAnnounceResult>;
 }
 
 export function createGameApi(client: BridgeClient): GameApi {
@@ -253,6 +273,8 @@ export function createGiveawayApi(client: BridgeClient): GiveawayApi {
       client.request("giveaway.award", { giveawayId, discordUserId, prize: { ...prize }, title, deliver }, giveawayAwardResultSchema),
     pending: (discordUserId) => client.request("giveaway.pending", { discordUserId }, giveawayPendingResultSchema),
     claim: (discordUserId, character) => client.request("giveaway.claim", { discordUserId, character }, giveawayClaimResultSchema),
+    announce: (event, giveaway) => client.request("giveaway.announce", { event, giveaway: { ...giveaway } }, giveawayAnnounceResultSchema),
+    syncNotices: (open) => client.request("giveaway.announce", { event: "sync", open: open.map((giveaway) => ({ ...giveaway })) }, giveawayAnnounceResultSchema),
   };
 }
 

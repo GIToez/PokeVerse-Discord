@@ -171,6 +171,8 @@ const giveawaySchema = z.object({
   entries: z.record(giveawayEntrySchema).default({}),
   won: z.array(giveawayWinnerSchema).default([]),
   endedAt: z.number().optional(),
+  /** When the game was told it ends soon (in-game notices). */
+  remindedAt: z.number().optional(),
 });
 
 export type GiveawayRecord = z.infer<typeof giveawaySchema>;

@@ -277,6 +277,7 @@ server -> {"type":"response","requestId":"1","ok":true,"result":{...}}
 | `giveaway.check` | Whether a member may enter (`linkedBefore`, `minLevel`, `minDays`): the reason when not, and keys for the game account and its IP address |
 | `giveaway.award` | Pays one winner, once per giveaway (`giveawayId`, `prize`, `title`, `deliver` `main` or `hold`) |
 | `giveaway.pending` / `giveaway.claim` | `/claim`: the item prizes waiting, and sending them to a character |
+| `giveaway.announce` | In-game notices: a giveaway started (how to enter, the invite), ends in an hour (giveaways of 3 hours or more), ended (the winners) or was cancelled; `sync` after each connect gives the game the open ones for its notice at login. The game turns them off with `discordBridgeGiveawayNotices = false`. |
 | `boost.level` | The server boost level (`level` 0-3, `boosts`) for the game's server-wide perks (feature `boostPerks`) |
 
 The bot validates every message with zod schemas (`src/integrations/pokeverse/protocol.ts`)
