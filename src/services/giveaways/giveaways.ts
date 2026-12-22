@@ -3,7 +3,7 @@ import type { APIEmbed } from "discord.js";
 import type { ChannelDirectory, GuildPort, OutgoingMessage } from "../../bot/ports.js";
 import type { PrizeSpec } from "../../config/schema.js";
 import { BridgeRequestError, BridgeUnavailableError } from "../../integrations/pokeverse/bridgeClient.js";
-import type { GiveawayApi, GiveawayPrizeSpec } from "../../integrations/pokeverse/gameApi.js";
+import type { GiveawayApi, GiveawayNotice, GiveawayNoticeEvent, GiveawayPrizeSpec } from "../../integrations/pokeverse/gameApi.js";
 import type { AnnouncementEvent, GiveawayCheckResult } from "../../integrations/pokeverse/protocol.js";
 import { discordTimestamp, truncate } from "../../utils/format.js";
 import type { Logger } from "../../utils/logger.js";
@@ -21,6 +21,9 @@ const MAX_WINNERS = 50;
 const MAX_DURATION_MS = 30 * DAY_MS;
 const MIN_DURATION_MS = 60_000;
 const MAX_HOLIDAY_KEYS = 50;
+/** In-game reminder: this long before the end, for giveaways that run at least REMINDER_MIN_MS. */
+const REMINDER_BEFORE_MS = HOUR_MS;
+const REMINDER_MIN_MS = 3 * HOUR_MS;
 /** Giveaway gold. */
 const NOT_SUPPORTED = "The game server doesn't support giveaways yet; it needs an update first.";
 const OPEN_COLOR = 0xf5b041;
@@ -259,6 +262,7 @@ export class Giveaways {
     this.options.store.update((state) => {
       state.giveaways[giveaway.id] = giveaway;
     });
+    await this.notify("start", giveaway);
     this.options.metrics.increment(`giveaways.started_${input.source}`);
     this.options.logger.info("Giveaway started", { id: giveaway.id, kind: giveaway.kind, source: giveaway.source, prize: prizeText, by: input.createdBy });
     return { ok: true, giveaway };
@@ -398,6 +402,11 @@ export class Giveaways {
       for (const giveaway of this.list()) {
         if (giveaway.status === "open" && this.now >= giveaway.endsAt) {
           await this.closeNow(giveaway.id).catch((error: unknown) => this.drawFailed(giveaway.id, error));
+        } else if (giveaway.status === "open" && this.reminderDue(giveaway)) {
+          this.update(giveaway.id, (record) => {
+            record.remindedAt = this.now;
+          });
+          await this.notify("reminder", giveaway);
         }
       }
       this.forgetOld();
@@ -495,6 +504,7 @@ export class Giveaways {
       });
       const record = this.get(id)!;
       await this.editPost(record);
+      await this.notify("cancel", record);
       this.options.logger.info("Giveaway cancelled", { id, by });
       return record;
     });
@@ -508,6 +518,7 @@ export class Giveaways {
     const record = this.get(giveaway.id)!;
     await this.editPost(record);
     await this.announce(record, record.won, "ended");
+    await this.notify("end", record);
     this.options.metrics.increment("giveaways.ended");
     this.options.onEnded?.(record);
   }
@@ -538,6 +549,59 @@ export class Giveaways {
       lines.push("Your prize is in your main character's PC inbox.");
     }
     await sink.send({ content: lines.join("\n"), mentionUserIds: winners.map((winner) => winner.userId) });
+  }
+
+  // In-game notices ---------------------------------------------------------------------------
+
+  private reminderDue(giveaway: GiveawayRecord): boolean {
+    return giveaway.remindedAt === undefined && giveaway.endsAt - giveaway.createdAt >= REMINDER_MIN_MS
+      && giveaway.endsAt - this.now <= REMINDER_BEFORE_MS;
+  }
+
+  private notice(giveaway: GiveawayRecord): GiveawayNotice {
+    return {
+      id: giveaway.id,
+      title: giveaway.title,
+      prize: giveaway.prize.text,
+      kind: giveaway.kind,
+      endsAt: Math.floor(giveaway.endsAt / 1000),
+      minLevel: giveaway.minLevel ?? 0,
+    };
+  }
+
+  /** Tells the trainers in the game. Never fails the giveaway: a game without notices or offline is skipped. */
+  private async notify(event: GiveawayNoticeEvent, giveaway: GiveawayRecord): Promise<void> {
+    if (!this.options.api.connected) {
+      return;
+    }
+    try {
+      const result = await this.options.api.announce(event, this.notice(giveaway));
+      this.options.metrics.increment(`giveaways.notice_${event}`);
+      this.options.logger.info("Giveaway notice in game", { id: giveaway.id, event, told: result.told });
+    } catch (error) {
+      if (error instanceof BridgeRequestError && (error.code === "unknown_method" || error.code === "disabled")) {
+        return;
+      }
+      this.options.logger.warn("Giveaway notice in game failed", { id: giveaway.id, event, error });
+    }
+  }
+
+  /** After the bot connects: the game learns the open giveaways again (for its notice at login). */
+  syncGame(): Promise<void> {
+    return this.run(async () => {
+      if (!this.options.api.connected) {
+        return;
+      }
+      const open = this.list().filter((giveaway) => giveaway.status === "open" && giveaway.endsAt > this.now);
+      try {
+        await this.options.api.syncNotices(open.map((giveaway) => this.notice(giveaway)));
+      } catch (error) {
+        if (error instanceof BridgeRequestError && (error.code === "unknown_method" || error.code === "disabled")) {
+          return;
+        }
+        this.options.logger.warn("Giveaway notices could not be synced", { error });
+      }
+    });
   }
 
   // Automatic giveaways ------------------------------------------------------------------------

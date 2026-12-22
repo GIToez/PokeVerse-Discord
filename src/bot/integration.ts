@@ -525,6 +525,10 @@ export class GameIntegration {
     this.activity?.onConnected(info);
     this.boosters?.onConnected();
     this.calendar.onConnected(this.options.reconnectSyncDelayMs ?? 5000);
+    const giveaways = this.giveaways;
+    if (giveaways) {
+      setTimeout(() => void giveaways.syncGame(), this.options.reconnectSyncDelayMs ?? 5000).unref();
+    }
     clearTimeout(this.rolesTimer);
     this.rolesTimer = setTimeout(() => this.syncRoles(), this.options.reconnectSyncDelayMs ?? 5000);
     this.rolesTimer.unref();

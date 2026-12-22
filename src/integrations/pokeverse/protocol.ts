@@ -700,6 +700,13 @@ export const giveawayAwardResultSchema = z.object({
 });
 export type GiveawayAwardResult = z.infer<typeof giveawayAwardResultSchema>;
 
+/** giveaway.announce: how many trainers in the game were told; on `end`, how many winners were named. */
+export const giveawayAnnounceResultSchema = z.object({
+  told: z.number().int().min(0),
+  winners: z.number().int().min(0).optional(),
+});
+export type GiveawayAnnounceResult = z.infer<typeof giveawayAnnounceResultSchema>;
+
 export const giveawayPendingResultSchema = z.object({
   prizes: z.array(z.object({ id: z.number(), giveawayId: z.string(), title: z.string(), text: z.string() })),
 });

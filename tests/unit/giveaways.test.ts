@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { parsePrizeSpec } from "../../src/config/schema.js";
 import { BridgeRequestError, BridgeUnavailableError } from "../../src/integrations/pokeverse/bridgeClient.js";
-import type { GiveawayApi, GiveawayEntryRules, GiveawayPrizeSpec } from "../../src/integrations/pokeverse/gameApi.js";
+import type { GiveawayApi, GiveawayEntryRules, GiveawayNotice, GiveawayNoticeEvent, GiveawayPrizeSpec } from "../../src/integrations/pokeverse/gameApi.js";
 import type {
+  GiveawayAnnounceResult,
   GiveawayAwardResult,
   GiveawayCheckResult,
   GiveawayClaimResult,
@@ -126,6 +127,24 @@ class FakeGiveawayApi implements GiveawayApi {
     const delivered = this.pendingPrizes.get(discordUserId) ?? [];
     this.pendingPrizes.delete(discordUserId);
     return { character: "Ash", delivered, waiting: 0 };
+  }
+
+  readonly notices: { event: GiveawayNoticeEvent | "sync"; ids: string[]; notice?: GiveawayNotice }[] = [];
+  noticesSupported = true;
+
+  async announce(event: GiveawayNoticeEvent, giveaway: GiveawayNotice): Promise<GiveawayAnnounceResult> {
+    this.guard(`announce ${event}`);
+    if (!this.noticesSupported) {
+      throw new BridgeRequestError("unknown_method", "unknown method");
+    }
+    this.notices.push({ event, ids: [giveaway.id], notice: giveaway });
+    return { told: 3 };
+  }
+
+  async syncNotices(open: GiveawayNotice[]): Promise<GiveawayAnnounceResult> {
+    this.guard("sync");
+    this.notices.push({ event: "sync", ids: open.map((giveaway) => giveaway.id) });
+    return { told: 0 };
   }
 
   winners(giveawayId: string): string[] {
@@ -439,5 +458,59 @@ describe("giveaway commands", () => {
     const answer = await giveaway.handleComponent({ customId: `giveaway:enter:${record.id}`, user: { ...admin, id: users[0] }, guildId: "1" });
     expect(answer.keepMessage).toBe(true);
     expect(answer.notice).toContain("You're in!");
+  });
+});
+
+describe("in-game giveaway notices", () => {
+  it("tells the game when a giveaway starts, ends soon and ends", async () => {
+    const t = setup();
+    t.link(users[0]);
+    const giveaway = await t.start();
+    expect(t.api.notices).toEqual([{ event: "start", ids: [giveaway.id], notice: {
+      id: giveaway.id, title: "Weekend giveaway", prize: "25 Verse Orbs", kind: "timed",
+      endsAt: Math.floor(giveaway.endsAt / 1000), minLevel: 20,
+    } }]);
+    await t.giveaways.enter(giveaway.id, users[0]);
+    t.advance(22 * HOUR_MS);
+    await t.giveaways.tick();
+    expect(t.api.notices).toHaveLength(1);
+    t.advance(HOUR_MS + 60_000);
+    await t.giveaways.tick();
+    await t.giveaways.tick();
+    expect(t.api.notices.map((notice) => notice.event)).toEqual(["start", "reminder"]);
+    t.advance(HOUR_MS);
+    await t.giveaways.tick();
+    expect(t.api.notices.map((notice) => notice.event)).toEqual(["start", "reminder", "end"]);
+    expect(t.api.calls.indexOf("announce end")).toBeGreaterThan(t.api.calls.indexOf(`award ${users[0]}`));
+  });
+
+  it("skips the reminder for a short giveaway and tells of a cancel", async () => {
+    const t = setup();
+    const giveaway = await t.start({ durationMs: 2 * HOUR_MS });
+    t.advance(90 * 60_000);
+    await t.giveaways.tick();
+    await t.giveaways.cancel(giveaway.id, "admin");
+    expect(t.api.notices.map((notice) => notice.event)).toEqual(["start", "cancel"]);
+  });
+
+  it("sends the open giveaways again after a reconnect", async () => {
+    const t = setup();
+    const open = await t.start();
+    const cancelled = await t.start();
+    await t.giveaways.cancel(cancelled.id, "admin");
+    await t.giveaways.syncGame();
+    expect(t.api.notices.at(-1)).toEqual({ event: "sync", ids: [open.id] });
+  });
+
+  it("still runs the giveaway when the game has no notices", async () => {
+    const t = setup();
+    t.api.noticesSupported = false;
+    t.link(users[0]);
+    const giveaway = await t.start();
+    await t.giveaways.enter(giveaway.id, users[0]);
+    t.advance(25 * HOUR_MS);
+    await t.giveaways.tick();
+    expect(t.record(giveaway.id).status).toBe("ended");
+    expect(t.api.winners(giveaway.id)).toEqual([users[0]]);
   });
 });
