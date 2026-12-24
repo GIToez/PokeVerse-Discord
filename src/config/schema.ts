@@ -252,12 +252,12 @@ export const envSchema = z.object({
   /** New giveaways ping the Verified Trainer role (staff can turn it off per giveaway). */
   GIVEAWAY_PING: bool(true),
   /** A giveaway when a holiday starts in the game calendar: "<count> orbs" or "<count> <item name>", "none" for none. */
-  GIVEAWAY_HOLIDAY_PRIZE: prizeSpec("2 orbs"),
+  GIVEAWAY_HOLIDAY_PRIZE: prizeSpec("5 orbs"),
   GIVEAWAY_HOLIDAY_WINNERS: int(3, 1, 50),
   GIVEAWAY_HOLIDAY_HOURS: int(48, 1, 720),
   /** A giveaway every this many Discord members (0: never). */
   GIVEAWAY_MILESTONE_EVERY: int(100, 0, 1_000_000),
-  GIVEAWAY_MILESTONE_PRIZE: prizeSpec("5 orbs"),
+  GIVEAWAY_MILESTONE_PRIZE: prizeSpec("10 orbs"),
   GIVEAWAY_MILESTONE_WINNERS: int(3, 1, 50),
   GIVEAWAY_MILESTONE_HOURS: int(48, 1, 720),
 
