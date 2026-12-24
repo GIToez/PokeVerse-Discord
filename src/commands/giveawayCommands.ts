@@ -87,7 +87,7 @@ export class GiveawayCommands {
   private async start(input: CommandInput, kind: "timed" | "drop"): Promise<CommandResponse> {
     const prize = parsePrizeSpec(input.options.prize ?? "");
     if (!prize) {
-      return reply("Write the prize as `<count> orbs` (Verse Orbs) or `<count> <item name>`, for example `25 orbs` or `3 rare candy`.");
+      return reply("Write the prize as `<count> orbs` (Verse Orbs) or `<count> <item name>`, for example `2 orbs` or `3 rare candy`.");
     }
     const durationMs = parseDuration(input.options.duration ?? DEFAULT_DURATION);
     if (durationMs === undefined) {
