@@ -70,7 +70,7 @@ Visible to members with **Manage Server** by default; only bot admins can use it
 
 | Subcommand | What it does |
 | --- | --- |
-| `start title prize [winners] [duration] [min_level] [min_days] [ping]` | Posts a giveaway in `#giveaways` with an **Enter** button. Winners (default 1) are drawn when it ends (`duration` like `30m`, `12h`, `3d`; default 24h). The prize is `25 orbs` (Verse Orbs) or `3 rare candy` (count and item name); the game checks it. `min_level` and `min_days` replace the game's defaults (`discordBridgeGiveawayMinLevel`, `...MinDays`). `ping` (default `GIVEAWAY_PING`) pings the Verified Trainer role. |
+| `start title prize [winners] [duration] [min_level] [min_days] [ping]` | Posts a giveaway in `#giveaways` with an **Enter** button. Winners (default 1) are drawn when it ends (`duration` like `30m`, `12h`, `3d`; default 24h). The prize is `2 orbs` (Verse Orbs) or `3 rare candy` (count and item name); the game checks it. `min_level` and `min_days` replace the game's defaults (`discordBridgeGiveawayMinLevel`, `...MinDays`). `ping` (default `GIVEAWAY_PING`) pings the Verified Trainer role. |
 | `drop ...` | The same options; the button is **Claim** and the first `winners` eligible members win at once. |
 | `end id` | Ends a giveaway now; a timed one draws its winners. |
 | `reroll id [count]` | Draws more winners (default 1) for an ended giveaway, from the entries that did not win. |

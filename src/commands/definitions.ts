@@ -54,7 +54,7 @@ function giveawayCommands(): Definition[] {
     sub
       .addStringOption((option) => option.setName("title").setDescription("What the giveaway is for, e.g. Weekend giveaway").setRequired(true).setMaxLength(100))
       .addStringOption((option) =>
-        option.setName("prize").setDescription("\"25 orbs\" (Verse Orbs) or \"3 rare candy\" (count and item name)").setRequired(true).setMaxLength(70))
+        option.setName("prize").setDescription("\"2 orbs\" (Verse Orbs) or \"3 rare candy\" (count and item name)").setRequired(true).setMaxLength(70))
       .addIntegerOption((option) => option.setName("winners").setDescription(`How many ${what} (default 1)`).setMinValue(1).setMaxValue(50))
       .addStringOption((option) => option.setName("duration").setDescription("How long it runs: 30m, 12h, 3d (default 24h)").setMaxLength(12))
       .addIntegerOption((option) => option.setName("min_level").setDescription("Lowest character level to enter (default: the game's)").setMinValue(0).setMaxValue(1000))

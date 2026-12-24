@@ -441,7 +441,7 @@ describe("giveaway commands", () => {
     const { commands: giveaway, channel } = commands();
     const input = (options: Record<string, string>) => ({ commandName: "giveaway", subcommand: "start", options, user: admin, guildId: "1" });
     let reply = await giveaway.handleAdmin(input({ title: "Hi", prize: "lots" }));
-    expect(reply.message.embeds![0]!.description).toContain("`25 orbs`");
+    expect(reply.message.embeds![0]!.description).toContain("`2 orbs`");
     reply = await giveaway.handleAdmin(input({ title: "Hi", prize: "25 orbs", duration: "forever" }));
     expect(reply.message.embeds![0]!.description).toContain("`30m`");
     reply = await giveaway.handleAdmin(input({ title: "Hi", prize: "25 orbs", winners: "2", duration: "2h", ping: "false" }));
